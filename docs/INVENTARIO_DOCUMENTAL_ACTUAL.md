@@ -1,6 +1,6 @@
 # Inventario documental comprobable — .github
 
-> Creado desde el índice Git local a 2026-11-19T23:44:26+01:00. Esta clasificación NO equivale a verificar
+> Creado desde el índice Git local a 2026-11-22T01:14:28+01:00. Esta clasificación NO equivale a verificar
 > todas las afirmaciones de cada documento; conserva los documentos de referencia y las evidencias históricas.
 
 **Documentos inventariados:** 8. Por formato: .md: 8.
