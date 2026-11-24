@@ -20,3 +20,4 @@ jobs:
       - run: node --test tests/pages-live-transport.test.cjs
       - run: node --test tests/pages-generated-bundle.test.cjs
       - run: node --test tests/connectome-turn-freshness.test.cjs
+      - run: node --test tests/pages-status-diagnostics.test.cjs

@@ -3713,11 +3713,16 @@ function connectomePresentation(snapshot, requestedMode, now = Date.now()) {
 
 function connectomeStatusSummary(snapshot, presentation, consultedAt) {
   const declaredNodes = Number(snapshot?.node_count || 0);
+  const topologyScope = snapshot?.canonical_topology?.scope ===
+    'canonical_cof_subsystems_not_full_organism'
+    ? 'subsistemas COF; no es el total del organismo'
+    : 'alcance del catálogo no acreditado';
   const identityProof = snapshot?.canonical_topology?.exact_identity_contract_verified === true
     ? ' · catálogo exacto ' + declaredNodes + '/' + declaredNodes
     : ' · catálogo SIN certificación exacta';
   if (presentation.mode === 'architecture') {
-    return 'Arquitectura declarada · ' + declaredNodes + ' nodos' + identityProof +
+    return 'Arquitectura COF declarada · ' + declaredNodes + ' nodos' + identityProof +
+      ' · ' + topologyScope +
       ' · no acredita ejecución · consultado ' + consultedAt;
   }
   if (presentation.mode === 'live' && !presentation.timing.running) {
@@ -3725,7 +3730,8 @@ function connectomeStatusSummary(snapshot, presentation, consultedAt) {
       ? 'sin turno en curso acreditado en el diario'
       : 'diario de turnos sin verificación vigente';
     return 'Sin ejecución verificada en curso (' + journal + '; no implica servicios detenidos) · ' +
-      declaredNodes + ' nodos declarados' + identityProof + ' · consultado ' + consultedAt;
+      declaredNodes + ' nodos COF declarados' + identityProof + ' · ' + topologyScope +
+      ' · consultado ' + consultedAt;
   }
   const assessment = snapshot?.assessment || {};
   const latest = snapshot?.latest_turn || {};
@@ -3735,10 +3741,10 @@ function connectomeStatusSummary(snapshot, presentation, consultedAt) {
   const observationKind = presentation.mode === 'history'
     ? ' · ÚLTIMO TURNO HISTÓRICO, no es actividad actual'
     : ' · EN VIVO, ejecución reciente en curso';
-  return connectomeAssessmentLabel(assessment.state) + ' · ' + declaredNodes + ' nodos declarados · ' +
+  return connectomeAssessmentLabel(assessment.state) + ' · ' + declaredNodes + ' nodos COF declarados · ' +
     String(snapshot?.coverage?.flow_stages_observed || 0) + '/' +
     String(snapshot?.coverage?.flow_stages_total || 0) + ' etapas observadas' + identityProof +
-    observationKind + ' · consultado ' + consultedAt + correlation + terminal + lastRecordedAt;
+    ' · ' + topologyScope + observationKind + ' · consultado ' + consultedAt + correlation + terminal + lastRecordedAt;
 }
 
 // All numeric evidence is bounded and qualified by its actual provenance.
@@ -3747,7 +3753,9 @@ function connectomeStatusSummary(snapshot, presentation, consultedAt) {
 function connectomeCoverageSummary(snapshot) {
   const nodes = Number(snapshot?.node_count);
   if (!Number.isInteger(nodes) || nodes <= 0 ||
-      snapshot?.canonical_topology?.exact_identity_contract_verified !== true) {
+      snapshot?.canonical_topology?.exact_identity_contract_verified !== true ||
+      snapshot?.canonical_topology?.scope !== 'canonical_cof_subsystems_not_full_organism' ||
+      snapshot?.canonical_topology?.exhaustive_for_full_organism !== false) {
     return 'Inventario sin certificación exacta de identidades; no se infiere funcionamiento.';
   }
   const coverage = snapshot?.coverage || {};
@@ -3777,12 +3785,12 @@ function connectomeCoverageSummary(snapshot) {
   const functional = released && individual !== null
     ? individual + '/' + nodes + ' con certificación funcional ligada a la release'
     : 'evidencia no recopilada o no acreditada para esta release';
-  return 'Inventario exacto ' + nodes + '/' + nodes +
+  return 'Catálogo COF exacto ' + nodes + '/' + nodes +
     ' (identidades, no funcionamiento). Contratos de prueba: ' + testLabel +
     '. Emisores: ' + emitterLabel +
     '. Diario: ' + observedLabel +
     '. Certificaciones funcionales independientes: ' + functional +
-    '. La presencia de archivos y los eventos históricos NO acreditan funcionamiento actual.';
+    '. Este recuento NO es el total del organismo. La presencia de archivos y los eventos históricos NO acreditan funcionamiento actual.';
 }
 
 function renderObservedConnectome(snapshot) {
@@ -4048,6 +4056,31 @@ function tidexStatusReachable(body) {
     && body.blockers_present === false;
 }
 
+function systemObservationHint(observation) {
+  if (observation?.status !== 'rejected') return '';
+  const error = observation.reason;
+  if (error?.code === 'AUTH_REQUIRED') return 'La sesión ha caducado; vuelve a iniciar sesión.';
+  const http = Number(error?.status);
+  if (Number.isInteger(http) && http >= 400 && http <= 599) {
+    return 'La consulta devolvió HTTP ' + http + '. No se ha certificado el contrato de esta conexión.';
+  }
+  return 'La consulta no recibió una respuesta verificable del servidor.';
+}
+
+function systemReadinessHint(observation) {
+  if (observation?.status !== 'fulfilled') return systemObservationHint(observation);
+  const result = observation.value || {};
+  if (result.status === 200 && result.body?.ready === true) return '';
+  const body = result.body || {};
+  const missing = [
+    ['API cognitiva', body.upstream_ready],
+    ['inventario', body.inventory_complete],
+    ['espacio de trabajo', body.workspace_closure_complete],
+  ].filter(([, value]) => value === false).map(([name]) => name);
+  if (missing.length) return 'Sin preparar: ' + missing.join(', ') + '.';
+  return 'La consola no acredita preparación completa.';
+}
+
 async function loadSystemStatus() {
   const requestId = ++state.systemRequestId;
   $('system-refresh').disabled = true;
@@ -4102,9 +4135,30 @@ async function loadSystemStatus() {
     ['Servicio de evaluación y promoción TIDEX consultable', tidexReachable],
     ['Entrenador de fuentes canónicas preparado', mb?.training?.canonical_enabled === true ? true : mb?.training?.canonical_enabled === false ? false : null],
   ];
+  const diagnostics = new Map([
+    ['Consola y API SHEILY preparadas', ready ? '' : systemReadinessHint(readiness)],
+    ['Notas con versiones y sustitución atómica accesibles',
+      notesReachable === true ? '' : notes.status === 'rejected'
+        ? systemObservationHint(notes) : 'La respuesta no acredita el contrato de notas y sustitución atómica.'],
+    ['Selección vinculada al sujeto y conversación',
+      sessionScoped === true ? '' : selection.status === 'rejected'
+        ? systemObservationHint(selection) : 'La respuesta no acredita las vinculaciones de identidad y conversación.'],
+    ['Servicio de evaluación y promoción TIDEX consultable',
+      !state.vaultUnlocked ? 'Desbloquea la zona privada para consultar TIDEX.'
+        : tidexReachable === true ? '' : tidex.status === 'rejected'
+          ? systemObservationHint(tidex) : 'La respuesta no acredita la disponibilidad de TIDEX.'],
+  ]);
   for (const [label, result] of entries) {
     const row = document.createElement('div'); row.className = 'check-row';
-    const name = document.createElement('span'); name.textContent = label;
+    const name = document.createElement('span'); name.className = 'check-row-name';
+    const heading = document.createElement('span'); heading.textContent = label;
+    name.append(heading);
+    const hint = diagnostics.get(label);
+    if (hint) {
+      const note = document.createElement('small'); note.className = 'check-row-diagnostic';
+      note.textContent = hint;
+      name.append(note);
+    }
     const value = document.createElement('strong'); value.textContent = result === true ? 'Comprobado' : releaseBlockedChecks.has(label) ? 'Bloqueado: release no certificada' : result === false ? 'Pendiente' : 'No verificado';
     row.append(name, value); checks.append(row);
   }
