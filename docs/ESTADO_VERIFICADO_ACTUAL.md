@@ -1,10 +1,10 @@
 # Estado local verificado — .github
 
 <!-- generated: ops/scripts/refresh_current_documentation.py -->
-<!-- source-digest: ac89ce3cd87cd10e7be125f3dc9af152d565b7cba289d0fc2ee22ba1570ddd9c -->
+<!-- source-digest: 4dac464e4ac003b94a006123f643b6626c513efe7b0bac41095f30b417124c0c -->
 
 > [!IMPORTANT]
-> Observación del SSD local autorizado a **2026-11-22T01:14:28+01:00**.
+> Observación del SSD local autorizado a **2026-11-24T19:53:23+01:00**.
 > Esta página es una **captura**, no un estado en tiempo real ni una certificación de producción.
 
 ## Identidad de las fuentes
@@ -13,12 +13,12 @@
 |---|---|
 | Ruta canónica | `/mnt/DATOS_1TB/IA/projects/SHEILY/repositories/.github` |
 | Rama local | `main` |
-| Commit fuente | `24ef2b12d0765c1db9eb5ff51449507db57af0c8` |
+| Commit fuente | `cdeed187b768f8afd781d4558d1a94baf2da29cd` |
 | origin/main local | `24ef2b12d0765c1db9eb5ff51449507db57af0c8` |
-| Referencias locales coincidentes | **sí** |
-| SHA-256 del inventario Git no documental | `ac89ce3cd87cd10e7be125f3dc9af152d565b7cba289d0fc2ee22ba1570ddd9c` |
+| Referencias locales coincidentes | **no / referencia no disponible** |
+| SHA-256 del inventario Git no documental | `4dac464e4ac003b94a006123f643b6626c513efe7b0bac41095f30b417124c0c` |
 | Archivos fuente modificados y sin commit | 0 |
-| Worktrees asociados a Git (incluye canónico) | 5 |
+| Worktrees asociados a Git (incluye canónico) | 1 |
 
 El valor origin/main es solo la referencia remota almacenada localmente; no confirma por sí mismo el estado actual de GitHub.
 

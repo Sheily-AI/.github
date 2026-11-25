@@ -1,7 +1,7 @@
 # CI and operations — .github
 
 <!-- historical-extraction:start -->
-> **EXTRACCIÓN HISTÓRICA** (36a1afe4cf29). El inventario posterior no se ha vuelto a extraer del código actual. Fuente Git y estado observado a 2026-11-22T01:14:28+01:00: [captura actual](ESTADO_VERIFICADO_ACTUAL.md). No se atribuyen llamadas de código sin volver a analizarlas.
+> **EXTRACCIÓN HISTÓRICA** (36a1afe4cf29). El inventario posterior no se ha vuelto a extraer del código actual. Fuente Git y estado observado a 2026-11-24T19:53:23+01:00: [captura actual](ESTADO_VERIFICADO_ACTUAL.md). No se atribuyen llamadas de código sin volver a analizarlas.
 <!-- historical-extraction:end -->
 
 > Extracted from versioned GitHub Actions and service units.

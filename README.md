@@ -1,7 +1,7 @@
 # Sheily-AI · guía de la organización
 
 <!-- current-state:start -->
-> [Estado local verificado](docs/ESTADO_VERIFICADO_ACTUAL.md) · [Inventario de documentos](docs/INVENTARIO_DOCUMENTAL_ACTUAL.md) — captura a 2026-11-22T01:14:28+01:00; no es un panel en vivo.
+> [Estado local verificado](docs/ESTADO_VERIFICADO_ACTUAL.md) · [Inventario de documentos](docs/INVENTARIO_DOCUMENTAL_ACTUAL.md) — captura a 2026-11-24T19:53:23+01:00; no es un panel en vivo.
 <!-- current-state:end -->
 
 Esta carpeta de GitHub mantiene la [portada pública de la organización](profile/README.md) y un índice de sus componentes. No es un panel en tiempo real.
