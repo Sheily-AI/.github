@@ -731,6 +731,20 @@ function documentName(record) {
   return value ? value.slice(0, 240) : 'Documento sin nombre';
 }
 
+function conversationDocumentsFailure(error) {
+  const code = String(error?.code || error?.message || '').trim();
+  if (code === 'production_release_not_certified' || code === 'PRODUCTION_RELEASE_NOT_CERTIFIED') {
+    return 'Contenido no consultado: el release activo no está certificado (production_release_not_certified).';
+  }
+  if (error?.code === 'AUTH_REQUIRED' || error?.code === 'PRIVATE_AUTH_REQUIRED') {
+    return 'Contenido no consultado: la sesión ya no está autorizada.';
+  }
+  if (Number.isInteger(error?.status) && error.status >= 500) {
+    return 'Contenido no verificable: el servidor devolvió HTTP ' + error.status + '.';
+  }
+  return 'Contenido no verificable: ' + (code || 'la consulta no devolvió una respuesta verificable') + '.';
+}
+
 async function loadConversationDocuments() {
   const id = ++state.documentsRequestId;
   const conversationId = state.conversationId;
@@ -753,7 +767,7 @@ async function loadConversationDocuments() {
     state.documents = [];
     $('documents-list').replaceChildren();
     $('documents-empty').hidden = true;
-    status.textContent = 'No se ha podido comprobar el contenido de esta conversación: ' + error.message;
+    status.textContent = conversationDocumentsFailure(error);
     if (error.code === 'AUTH_REQUIRED') showAccess();
   }
 }
@@ -3777,6 +3791,12 @@ function connectomeCoverageSummary(snapshot) {
     ? observed + '/' + nodes + ' nodos observados en los ' + (analyzed ?? 'últimos') +
       ' turnos de la ventana' + (window === null ? '' : ' (máximo ' + window + ')')
     : 'observación no disponible sin diario íntegro y recuento válido';
+  const latestTurn = snapshot?.latest_turn || {};
+  const latestTurnTimestamp = Date.parse(String(latestTurn.ended_at || latestTurn.started_at || ''));
+  const latestTurnAt = Number.isFinite(latestTurnTimestamp)
+    ? new Intl.DateTimeFormat('es', {dateStyle: 'short', timeStyle: 'medium'})
+      .format(new Date(latestTurnTimestamp))
+    : 'fecha no disponible';
   const individual = count(coverage.per_node_functional_certifications, nodes);
   // A numeric value, even zero, is NOT proof of release certification.
   const released = coverage.per_node_functional_certification_scope ===
@@ -3785,12 +3805,12 @@ function connectomeCoverageSummary(snapshot) {
   const functional = released && individual !== null
     ? individual + '/' + nodes + ' con certificación funcional ligada a la release'
     : 'evidencia no recopilada o no acreditada para esta release';
-  return 'Catálogo COF exacto ' + nodes + '/' + nodes +
+  return 'Métricas de catálogo/código de esta release (no actividad en vivo): catálogo COF exacto ' + nodes + '/' + nodes +
     ' (identidades, no funcionamiento). Contratos de prueba: ' + testLabel +
     '. Emisores: ' + emitterLabel +
-    '. Diario: ' + observedLabel +
+    '. Diario: ' + observedLabel + '; último turno registrado: ' + latestTurnAt +
     '. Certificaciones funcionales independientes: ' + functional +
-    '. Este recuento NO es el total del organismo. La presencia de archivos y los eventos históricos NO acreditan funcionamiento actual.';
+    '. Comprobar ahora vuelve a consultar el diario; no inicia un turno. Este recuento NO es el total del organismo. La presencia de archivos y los eventos históricos NO acreditan funcionamiento actual.';
 }
 
 function renderObservedConnectome(snapshot) {
