@@ -4931,7 +4931,7 @@ function lifelongMemoryIntegrity(value) {
 
 function updateLifelongMemoryTrainingControls() {
   const allowed = lifelongMemoryTrainingAllowed() && !state.lifelongMemoryTrainingBusy;
-  $('lifelong-memory-training-fields').disabled = !allowed;
+  $('lifelong-memory-training-fields').disabled = state.lifelongMemoryTrainingBusy;
   $('lifelong-memory-train-submit').disabled = !allowed;
   const total = state.lifelongMemorySourceMode === 'canonical' ? state.lifelongMemoryCanonicalSelected.length : state.lifelongMemorySelectedSources.length;
   $('lifelong-memory-selected-count').textContent = total
@@ -4941,7 +4941,7 @@ function updateLifelongMemoryTrainingControls() {
     ? 'Registrando la solicitud. Espera a conocer su resultado antes de repetirla.'
     : lifelongMemoryTrainingAllowed()
       ? 'Disponible para crear un candidato con las fuentes que selecciones.'
-      : accessReason(state.controlAccess?.learning?.reason);
+      : 'Puedes preparar el borrador sin enviarlo. ' + accessReason(state.controlAccess?.learning?.reason);
   const steps = $('lifelong-memory-max-steps');
   const maximum = state.lifelongMemoryStatus?.training?.max_steps;
   if (Number.isSafeInteger(maximum) && maximum > 0) steps.max = String(maximum);
