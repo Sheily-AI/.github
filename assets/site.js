@@ -733,7 +733,9 @@ function documentName(record) {
 
 function conversationDocumentsFailure(error) {
   const code = String(error?.code || error?.message || '').trim();
-  if (code === 'production_release_not_certified' || code === 'PRODUCTION_RELEASE_NOT_CERTIFIED') {
+  const message = String(error?.message || '').trim();
+  if ([code, message].some((value) =>
+    value === 'production_release_not_certified' || value === 'PRODUCTION_RELEASE_NOT_CERTIFIED')) {
     return 'Contenido no consultado: el release activo no está certificado (production_release_not_certified).';
   }
   if (error?.code === 'AUTH_REQUIRED' || error?.code === 'PRIVATE_AUTH_REQUIRED') {

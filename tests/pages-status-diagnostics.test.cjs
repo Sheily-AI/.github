@@ -25,6 +25,34 @@ test('authentication failure has safe recovery advice', () => {
   assert.match(sandbox.hint({status: 'rejected', reason: {code: 'AUTH_REQUIRED'}}), /iniciar sesión/);
 });
 
+test('release certification failure remains specific when apiRequest assigns a fallback code', async () => {
+  const requestStart = source.indexOf('async function parseResponse(');
+  const requestEnd = source.indexOf('function showAccess(', requestStart);
+  const documentStart = source.indexOf('function conversationDocumentsFailure(');
+  const documentEnd = source.indexOf('async function loadConversationDocuments(', documentStart);
+  assert.ok(requestStart >= 0 && requestEnd > requestStart);
+  assert.ok(documentStart >= 0 && documentEnd > documentStart);
+  const context = {
+    state: {authEpoch: 0, vaultReadGeneration: 0, vaultUnlocked: true},
+    fetch: async () => ({
+      status: 503,
+      ok: false,
+      text: async () => JSON.stringify({error: 'production_release_not_certified'}),
+      headers: {get: () => ''},
+    }),
+    clearVaultSensitiveView: () => {},
+  };
+  vm.runInNewContext(source.slice(requestStart, requestEnd)
+    + source.slice(documentStart, documentEnd)
+    + '\nthis.request = apiRequest; this.failure = conversationDocumentsFailure;', context);
+  await assert.rejects(context.request('/api/attachments'), error => {
+    assert.equal(error.code, 'REQUEST_FAILED');
+    assert.equal(error.message, 'production_release_not_certified');
+    assert.match(context.failure(error), /release activo no está certificado/);
+    return true;
+  });
+});
+
 test('readiness reports only explicitly failed known dependencies', () => {
   const result = sandbox.readyHint({status: 'fulfilled', value: {
     status: 503, body: {ready: false, upstream_ready: false, inventory_complete: true,

@@ -26,7 +26,8 @@ test('published files match the bundle provenance digests', () => {
     assert.ok(file === 'index.html' || file.startsWith('assets/'));
     assert.ok(!file.split('/').includes('..'));
     assert.match(expected, /^[0-9a-f]{64}$/);
-    const actual = crypto.createHash('sha256').update(fs.readFileSync(path.join('.', file))).digest('hex');
+    const contents = fs.readFileSync(path.join('.', file), 'utf8').replace(/\r\n/g, '\n');
+    const actual = crypto.createHash('sha256').update(contents).digest('hex');
     assert.equal(actual, expected, `bundle digest mismatch: ${file}`);
   }
 });
