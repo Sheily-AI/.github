@@ -11,9 +11,9 @@ function build() {
     Headers, AbortController, TextDecoder, URL, Promise, console,
     fetch: async (url, options = {}) => {
       calls.push({url, options});
-      const status = String(url).endsWith('/api/auth/session') ? 204 : 200;
+      const status = String(url).includes('/api/auth/') ? 204 : 200;
       const headers = new Headers();
-      if (String(url).endsWith('/api/auth/session') && String(options.method).toUpperCase() === 'POST') headers.set('X-Sheily-Bridge-Session', 'x'.repeat(43));
+      if (String(url).includes('/api/auth/') && String(options.method).toUpperCase() === 'POST') headers.set('X-Sheily-Bridge-Session', 'x'.repeat(43));
       return {status, ok: true, headers, body: null};
     }
   };
@@ -53,13 +53,11 @@ test('owner password is used once then only an opaque server ticket is sent', as
   assert.equal(calls.at(-1).options.headers.has('x-sheily-bridge-session'), false);
 });
 
-test('owner production surfaces use the scoped ticket while arbitrary endpoints stay blocked', async () => {
+test('first-owner setup and production surfaces use the scoped ticket while arbitrary endpoints stay blocked', async () => {
   const {calls, sandbox} = build();
-  for (const path of ['/api/auth/setup','/api/shell']) {
-    await assert.rejects(sandbox.fetch(path),/no está habilitada/);
-  }
-  assert.equal(calls.length,0);
-  await sandbox.fetch('/api/auth/session', {method:'POST', body:JSON.stringify({token:'SomeSecurePassword2026'})});
+  await sandbox.fetch('/api/auth/setup', {method:'POST', body:JSON.stringify({token:'SomeSecurePassword2026'})});
+  assert.equal(sandbox.SheilyPagesTransport.isAuthenticated(), true);
+  await assert.rejects(sandbox.fetch('/api/shell'),/no está habilitada/);
   for (const path of ['/api/vault/items','/api/admin/health','/api/tidex/status','/api/tidex/consultability','/api/workspace/closure']) {
     await sandbox.fetch(path);
     const call = calls.at(-1);

@@ -7,8 +7,7 @@
   const originalFetch = root.fetch.bind(root);
   let bridgeSession = '';
   const PUBLIC_PATH = /^\/(?:api\/|health(?:\/|$)|ready(?:\/|$))/;
-  const PRIVATE_PATH = /^\/api\/auth\/setup(?:\/|$)/;
-  const SAFE_PATH = /^\/api\/(?:auth\/(?:session|status)|chat|conversations(?:\/.*)?|control\/(?:turns(?:\/.*)?|access)|attachments(?:\/.*)?|memories(?:\/.*)?|settings|privacy|vault(?:\/.*)?|admin(?:\/.*)?|tidex(?:\/.*)?|workspace\/(?:closure|refresh)|inference\/session-selection(?:\/.*)?|lifelong-memory(?:\/.*)?|overview|meta|artifacts\/download|previews(?:\/.*)?|connectome\/observed|tts\/speak)$/;
+  const SAFE_PATH = /^\/api\/(?:auth\/(?:setup|session|status)|chat|conversations(?:\/.*)?|control\/(?:turns(?:\/.*)?|access)|attachments(?:\/.*)?|memories(?:\/.*)?|settings|privacy|vault(?:\/.*)?|admin(?:\/.*)?|tidex(?:\/.*)?|workspace\/(?:closure|refresh)|inference\/session-selection(?:\/.*)?|lifelong-memory(?:\/.*)?|overview|meta|artifacts\/download|previews(?:\/.*)?|connectome\/observed|tts\/speak)$/;
   function sourceUrl(input) {
     const raw = typeof input === 'string' ? input : input && typeof input.href === 'string' ? input.href : input && input.url;
     return new URL(raw, root.location.href);
@@ -22,19 +21,18 @@
       : url.pathname === '/ready' ? '/api/bridge/ready' : url.pathname;
     return API_ORIGIN + pathname + url.search;
   }
-  function denied() { return Promise.reject(new Error('Esta operación privada no está habilitada en la web pública. Usa la consola local de SHEILY.')); }
   function guardedFetch(input, init) {
     const options = init || {};
     let url;
     try { url = sourceUrl(input); } catch (error) { return Promise.reject(error); }
     if (url.origin !== root.location.origin || !PUBLIC_PATH.test(url.pathname)) return originalFetch(input, init);
-    if (PRIVATE_PATH.test(url.pathname) || (isApi(url.pathname) && !SAFE_PATH.test(url.pathname))) return denied();
+    if (isApi(url.pathname) && !SAFE_PATH.test(url.pathname)) return Promise.reject(new Error('Esta operación no está habilitada en la web pública.'));
     const method = String(options.method || (input && input.method) || 'GET').toUpperCase();
     let headers = new Headers(options.headers || (input && input.headers) || {});
     headers.delete('cookie');
     headers.delete('authorization');
     headers.delete('x-console-token');
-    const login = url.pathname === '/api/auth/session';
+    const login = url.pathname === '/api/auth/session' || url.pathname === '/api/auth/setup';
     if (login && method === 'POST') {
       let candidate;
       try { candidate = JSON.parse(options.body || '{}').token; }
@@ -51,7 +49,7 @@
           return response;
         });
     }
-    if (login && method === 'DELETE') {
+    if (url.pathname === '/api/auth/session' && method === 'DELETE') {
       if (bridgeSession) headers.set('X-Sheily-Bridge-Session', bridgeSession);
       bridgeSession = '';
     } else if (bridgeSession && (isApi(url.pathname) || url.pathname === '/health' || url.pathname === '/ready') && !login) {
