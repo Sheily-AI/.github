@@ -1897,8 +1897,17 @@ const SheilyVoice = {
     this.activeVoiceId = this.rememberedVoiceId();
     this.populateSettingsSelector();
     this.renderProfileCaption();
+    this.primeVoices();
     const languageSelect = $('setting-voice-language');
     if (languageSelect) languageSelect.value = this.language();
+  },
+
+  primeVoices() {
+    const synth = globalThis.speechSynthesis;
+    if (!synth) return;
+    const pull = () => { this._voices = synth.getVoices(); };
+    pull();
+    synth.addEventListener?.('voiceschanged', pull);
   },
 
   populateSettingsSelector() {
@@ -2001,14 +2010,19 @@ const SheilyVoice = {
   },
 
   browserFemaleVoice(language) {
-    if (!globalThis.speechSynthesis) return null;
-    const femaleNames = language === 'es'
-      ? /\b(ximena|elvira|helena|sabina|monica|paulina|female|mujer)\b/i
-      : /\b(jenny|zira|samantha|victoria|karen|moira|female|ava)\b/i;
+    const synth = globalThis.speechSynthesis;
+    if (!synth) return null;
+    const voices = this._voices?.length ? this._voices : synth.getVoices();
     const prefix = language === 'en' ? 'en' : 'es';
-    return globalThis.speechSynthesis.getVoices().find((voice) =>
-      String(voice.lang || '').toLowerCase().startsWith(prefix) && femaleNames.test(String(voice.name || ''))
-    ) || null;
+    const matching = voices.filter((voice) => String(voice.lang || '').toLowerCase().startsWith(prefix));
+    const femaleNames = language === 'es'
+      ? /\b(ximena|elvira|helena|sabina|monica|paulina|laura|lucia|mar[ií]a|elena|conchita|female|mujer)\b/i
+      : /\b(jenny|zira|samantha|victoria|karen|moira|ava|susan|female)\b/i;
+    const maleNames = /\b(male|hombre|jorge|pablo|diego|raul|enrique)\b/i;
+    return matching.find((voice) => femaleNames.test(String(voice.name || '')))
+      || matching.find((voice) => !maleNames.test(String(voice.name || '')))
+      || matching[0]
+      || null;
   },
 
   splitIntoExpressiveSegments(rawText) {
@@ -2053,9 +2067,9 @@ const SheilyVoice = {
 
     const shaped = this.analyzeSegmentProsody(clean, projection);
     const browserVoice = this.browserFemaleVoice(language);
-    if (browserVoice && typeof globalThis.SpeechSynthesisUtterance === 'function') {
+    if ((browserVoice || globalThis.speechSynthesis) && typeof globalThis.SpeechSynthesisUtterance === 'function') {
       const utterance = new SpeechSynthesisUtterance(clean);
-      utterance.voice = browserVoice;
+      if (browserVoice) utterance.voice = browserVoice;
       utterance.lang = language === 'en' ? 'en-US' : 'es-ES';
       utterance.rate = shaped.rate;
       utterance.pitch = shaped.pitch;
@@ -2063,8 +2077,16 @@ const SheilyVoice = {
       let failed = false;
       this.currentStopHandler = () => { globalThis.speechSynthesis.cancel(); this.isSpeaking = false; this.currentStopHandler = null; if (onEnd) onEnd(); };
       utterance.onend = () => { if (!failed) { this.isSpeaking = false; this.currentStopHandler = null; if (onEnd) onEnd(); } };
-      utterance.onerror = () => { failed = true; this.currentStopHandler = null; void this.speakMp3Fallback(clean, language, shaped, onEnd); };
-      globalThis.speechSynthesis.cancel();
+      utterance.onerror = (event) => {
+        const reason = event?.error || '';
+        if (reason === 'interrupted' || reason === 'canceled') return;
+        failed = true;
+        this.currentStopHandler = null;
+        void this.speakMp3Fallback(clean, language, shaped, onEnd);
+      };
+      const synth = globalThis.speechSynthesis;
+      if (synth.speaking || synth.pending) synth.cancel();
+      synth.resume?.();
       globalThis.speechSynthesis.speak(utterance);
       return;
     }
