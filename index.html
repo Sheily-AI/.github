@@ -42,6 +42,10 @@
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 15a4 4 0 0 1-4 4H8l-5 3V7a4 4 0 0 1 4-4h10a4 4 0 0 1 4 4Z"/></svg>
           <span>Conversación</span>
         </button>
+        <button type="button" data-view="avatar">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="3"/><path d="M5 19c1.5-3 4-4.5 7-4.5S17.5 16 19 19"/></svg>
+          <span>Avatar</span>
+        </button>
         <button type="button" data-view="conversations">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5M12 7v5l3 2"/></svg>
           <span>Historial</span>
@@ -57,7 +61,7 @@
         </button>
         <button type="button" data-view="learning">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3 9 5-9 5-9-5zM5 10v6c4 4 10 4 14 0v-6M21 8v8"/></svg>
-          <span>Aprendizaje</span><small class="nav-subsystem">Lifelong Memory</small>
+          <span>Aprendizaje</span>
         </button>
         <p class="nav-section-label">Control</p>
         <button type="button" data-view="system">
@@ -66,7 +70,7 @@
         </button>
         <button type="button" data-view="admin">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3 8 3v6c0 5-8 9-8 9s-8-4-8-9V6zM9 12l2 2 4-4"/></svg>
-          <span>Administración</span>
+          <span>Zona personal</span>
         </button>
         <button type="button" data-view="settings">
           <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1-2.8 2.8-.1-.1a1.7 1.7 0 0 0-1.9-.3 1.7 1.7 0 0 0-1 1.6v.2h-4V21a1.7 1.7 0 0 0-1-1.6 1.7 1.7 0 0 0-1.9.3l-.1.1L4.2 17l.1-.1a1.7 1.7 0 0 0 .3-1.9A1.7 1.7 0 0 0 3 14H2.8v-4H3a1.7 1.7 0 0 0 1.6-1 1.7 1.7 0 0 0-.3-1.9L4.2 7 7 4.2l.1.1A1.7 1.7 0 0 0 9 4.6 1.7 1.7 0 0 0 10 3V2.8h4V3a1.7 1.7 0 0 0 1 1.6 1.7 1.7 0 0 0 1.9-.3l.1-.1L19.8 7l-.1.1a1.7 1.7 0 0 0-.3 1.9 1.7 1.7 0 0 0 1.6 1h.2v4H21a1.7 1.7 0 0 0-1.6 1Z"/></svg>
@@ -308,7 +312,18 @@
       </section>
 
       <section class="view content-view learning-view" id="view-learning" data-page="learning" hidden>
-        <div class="content-head"><div><p class="eyebrow">APRENDIZAJE</p><h1>De tus fuentes a un candidato</h1><p>Selecciona conocimiento, define una comprobación y sigue el resultado. La aplicación al modelo se autoriza y verifica por separado.</p></div></div>
+        <div class="content-head"><div><p class="eyebrow">APRENDIZAJE</p><h1>Enséñale a Sheily</h1><p>Escribe un hecho, una preferencia o una corrección. Sheily lo guarda como nota personal y puede usarlo en conversaciones futuras. Aquí no se entrena otro modelo.</p></div></div>
+        <form id="learning-teach-form" class="settings-panel">
+          <label class="settings-field"><span>Qué debe recordar</span><input id="learning-teach-title" type="text" maxlength="120" required placeholder="Por ejemplo: Cómo tomar el café"></label>
+          <label class="settings-field"><span>El contenido</span><textarea id="learning-teach-text" rows="4" required placeholder="El hecho, con tus palabras."></textarea></label>
+          <div class="head-actions"><button class="primary-button" id="learning-teach-save" type="submit">Guardar en su memoria</button></div>
+          <p id="learning-teach-status" class="section-status" role="status"></p>
+        </form>
+        <section class="workspace-card" aria-labelledby="learning-notes-title">
+          <div class="section-heading"><h2 id="learning-notes-title">Lo que ya recuerda</h2><button class="secondary-button" id="learning-notes-refresh" type="button">Actualizar</button></div>
+          <div id="learning-notes"></div>
+        </section>
+        <div hidden>
         <div id="learning-access-notice" class="access-notice" role="status">Comprobando los permisos de aprendizaje…</div>
         <section class="lifelong-memory-panel" aria-labelledby="lifelong-memory-title">
           <div class="lifelong-memory-panel-head">
@@ -425,6 +440,7 @@
             </section>
           </div>
         </section>
+        </div>
       </section>
 
       <section class="view content-view vault-view" id="view-vault" data-page="vault" hidden>
@@ -618,19 +634,67 @@
         </section>
       </section>
 
-      <section class="view content-view admin-view" id="view-admin" data-page="admin" hidden>
-        <div class="content-head"><div><p class="eyebrow">CONTROL AUTORIZADO</p><h1>Administración</h1><p>Inspecciona el motor y ejecuta las operaciones que el servidor autorice para tu acceso.</p></div><button class="secondary-button" id="admin-refresh" type="button">Comprobar acceso</button></div>
-        <div id="admin-access-notice" class="access-notice" role="status">Pendiente de verificar.</div>
-        <div class="head-actions"><button class="secondary-button" type="button" data-view="vault">Abrir zona privada</button><button class="secondary-button" type="button" data-view="system">Ver estado del sistema</button></div>
-        <div id="admin-workspace" hidden>
-          <div class="admin-actions-grid">
-            <section class="workspace-card"><h2>Ciclo del motor</h2><p>Solicita un ciclo operativo y muestra su recibo. No equivale a reiniciar servicios.</p><button class="primary-button" id="admin-runtime-tick" type="button" disabled>Ejecutar ciclo</button><p class="section-status" id="admin-runtime-tick-reason"></p></section>
-            <section class="workspace-card"><h2>Consolidación</h2><p>Solicita al propietario de memoria su proceso de consolidación. El resultado se comprueba en el recibo.</p><button class="primary-button" id="admin-consolidate" type="button" disabled>Solicitar consolidación</button><p class="section-status" id="admin-consolidate-reason"></p></section>
+      <section class="view content-view" id="view-avatar" data-page="avatar" hidden>
+        <div class="content-head">
+          <div>
+            <p class="eyebrow">PRESENCIA</p>
+            <h1>Avatar</h1>
+            <p>Sheily es su nombre. Aquí fijas su tamaño en pantalla, su fecha de nacimiento y con quién vive, y abres su ventana.</p>
           </div>
-          <p id="admin-action-status" class="section-status" role="status" aria-live="polite"></p>
-          <pre id="admin-action-receipt" class="technical-receipt" hidden></pre>
-          <div class="section-toolbar"><label class="settings-field"><span>Consultar</span><select id="admin-observation-kind"><option value="health">Salud del servicio</option><option value="homeostasis">Estado del motor</option><option value="memory">Estadísticas de memoria</option><option value="pending">Consolidaciones pendientes</option><option value="incidents">Incidencias GLOBUS</option></select></label><button class="secondary-button" id="admin-observation-refresh" type="button">Consultar estado</button></div>
-          <p id="admin-observation-status" class="section-status" role="status"></p><pre id="admin-observation" class="technical-receipt" hidden></pre>
+        </div>
+        <section class="settings-panel">
+          <div class="settings-form-grid">
+            <label class="settings-field"><span>Nombre</span><input id="avatar-name" type="text" value="Sheily" readonly aria-readonly="true"></label>
+            <label class="settings-field"><span>Tamaño en pantalla (cm)</span><input id="avatar-size" type="number" min="6" max="40" step="1" value="9"></label>
+            <label class="settings-field"><span>Fecha de nacimiento</span><input id="avatar-birth" type="date"></label>
+            <label class="settings-field"><span>Edad</span><input id="avatar-age" type="text" value="Indica la fecha de nacimiento" readonly aria-readonly="true"></label>
+            <label class="settings-field"><span>Con quién vive</span><input id="avatar-lives-with" type="text" maxlength="80" placeholder="Por ejemplo: Sergio"></label>
+          </div>
+          <p id="avatar-status" class="section-status" role="status">Comprobando si la ventana está abierta.</p>
+          <div class="head-actions">
+            <button class="secondary-button" id="avatar-save" type="button">Guardar ficha</button>
+            <button class="primary-button" id="avatar-start" type="button">Arrancar avatar</button>
+          </div>
+        </section>
+      </section>
+
+      <section class="view content-view admin-view" id="view-admin" data-page="admin" hidden>
+        <div class="content-head"><div><p class="eyebrow">TU ESPACIO</p><h1>Zona personal</h1><p>Quién eres en este espacio, cómo está Sheily y el acceso a lo que es solo tuyo.</p></div><button class="secondary-button" id="personal-zone-refresh" type="button">Actualizar</button></div>
+        <section class="settings-panel">
+          <h2>Tú</h2>
+          <div class="settings-form-grid">
+            <label class="settings-field"><span>Tu nombre</span><input id="personal-display-name" type="text" maxlength="48"></label>
+            <label class="settings-field"><span>Cómo te presentas</span><input id="personal-role-label" type="text" maxlength="96"></label>
+          </div>
+          <div class="head-actions"><button class="primary-button" id="personal-save" type="button">Guardar</button></div>
+          <p id="personal-save-status" class="section-status" role="status"></p>
+        </section>
+        <section class="workspace-card">
+          <h2>Sheily</h2>
+          <p id="personal-sheily-summary" class="section-status">Cargando su ficha.</p>
+          <div class="head-actions"><button class="secondary-button" type="button" data-view="avatar">Abrir Avatar</button></div>
+        </section>
+        <section class="workspace-card">
+          <h2>Custodia Privada</h2>
+          <p id="personal-vault-summary" class="section-status">Comprobando.</p>
+          <div class="head-actions"><button class="secondary-button" type="button" data-view="vault">Abrir Custodia Privada</button></div>
+        </section>
+        <section class="workspace-card">
+          <h2>Conversaciones recientes</h2>
+          <div id="personal-recent"></div>
+        </section>
+        <div id="admin-workspace" hidden>
+          <p id="admin-access-notice"></p>
+          <button id="admin-runtime-tick" type="button" disabled></button>
+          <p id="admin-runtime-tick-reason"></p>
+          <button id="admin-consolidate" type="button" disabled></button>
+          <p id="admin-consolidate-reason"></p>
+          <p id="admin-action-status"></p>
+          <pre id="admin-action-receipt" hidden></pre>
+          <select id="admin-observation-kind"><option value="health">Salud del servicio</option></select>
+          <button id="admin-observation-refresh" type="button"></button>
+          <p id="admin-observation-status"></p>
+          <pre id="admin-observation" hidden></pre>
         </div>
       </section>
 
@@ -766,22 +830,16 @@
 
             <div class="settings-form-grid" style="margin-top: 14px;">
               <label class="settings-field">
-                <span>Idioma de la voz</span>
+                <span>Voz</span>
                 <select id="setting-voice-language">
-                  <option value="es">Español · voz femenina</option>
-                  <option value="en">English · female voice</option>
+                  <option value="es">Sheily · español</option>
+                  <option value="en">Sheily · inglés</option>
                 </select>
-              </label>
-              <label class="settings-field">
-                <span>Estilo de voz</span>
-                <select id="setting-voice-select">
-                  <option value="automatic">Automático · estado interno real de Sheily</option>
-                </select>
-                <small id="voice-style-profile">Automático: tono, ritmo y volumen derivados del estado sellado del turno.</small>
+                <small>Una voz de mujer en español y una en inglés. El tono sigue el estado del turno.</small>
               </label>
               <div class="settings-field settings-field-action">
-                <span>Prueba de entonación y modulación</span>
-                <button class="secondary-button" id="setting-test-voice-btn" type="button">🔊 Probar voz expresiva</button>
+                <span>Prueba de voz</span>
+                <button class="secondary-button" id="setting-test-voice-btn" type="button">Probar voz</button>
               </div>
             </div>
             <div class="settings-form-grid" style="margin-top: 8px;">
@@ -796,13 +854,6 @@
             </div>
 
             <div class="settings-toggles">
-              <label class="setting-toggle-row">
-                <div>
-                  <strong>Modulación causada por el estado interno</strong>
-                  <span>En Automático usa la proyección expresiva sellada del turno. No deduce emociones buscando palabras en la respuesta.</span>
-                </div>
-                <input type="checkbox" id="setting-voice-expressive" checked disabled aria-label="Modulación interna siempre activa en modo automático">
-              </label>
               <label class="setting-toggle-row">
                 <div>
                   <strong>Dictado por micrófono en el compositor</strong>
