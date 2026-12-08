@@ -1,11 +1,40 @@
 'use strict';
-/* SHEILY GitHub Pages ↔ owner-authenticated console. No passwords in repository,
-   URL, cookies, LocalStorage or sessionStorage. The origin is intentionally pinned. */
+/* SHEILY GitHub Pages ↔ owner-authenticated console. Passwords never enter the
+   repository, URL, cookies, LocalStorage or sessionStorage. An opaque bridge
+   ticket may be held in sessionStorage for the current tab so a reload does not
+   bounce back to the password screen. The origin is intentionally pinned. */
 (function (root) {
   if (typeof root.location === 'undefined' || root.location.origin !== 'https://sheily-ai.github.io') return;
   const API_ORIGIN = 'https://yo-venus-series.tail2ed060.ts.net:8443';
   const originalFetch = root.fetch.bind(root);
+  const TICKET_KEY = 'sheily.pages.bridgeTicket';
+  const TICKET_RE = /^[A-Za-z0-9_-]{43}$/;
+  function readStoredTicket() {
+    try {
+      const value = root.sessionStorage && root.sessionStorage.getItem(TICKET_KEY);
+      return typeof value === 'string' && TICKET_RE.test(value) ? value : '';
+    } catch {
+      return '';
+    }
+  }
+  function writeStoredTicket(ticket) {
+    try {
+      if (!root.sessionStorage) return;
+      if (ticket) root.sessionStorage.setItem(TICKET_KEY, ticket);
+      else root.sessionStorage.removeItem(TICKET_KEY);
+    } catch {
+      /* private mode / quota: keep the in-memory ticket only */
+    }
+  }
+  function clearBridgeSession() {
+    bridgeSession = '';
+    writeStoredTicket('');
+  }
   let bridgeSession = '';
+  {
+    const stored = readStoredTicket();
+    if (stored) bridgeSession = stored;
+  }
   const PUBLIC_PATH = /^\/(?:api\/|health(?:\/|$)|ready(?:\/|$))/;
   const SAFE_PATH = /^\/api\/(?:auth\/(?:setup|session|status)|chat|conversations(?:\/.*)?|control\/(?:turns(?:\/.*)?|access)|attachments(?:\/.*)?|memories(?:\/.*)?|settings|privacy|vault(?:\/.*)?|admin(?:\/.*)?|avatar(?:\/status|\/start)|tidex(?:\/.*)?|workspace\/(?:closure|refresh)|inference\/session-selection(?:\/.*)?|lifelong-memory(?:\/.*)?|overview|meta|artifacts\/download|previews(?:\/.*)?|connectome\/observed|tts\/speak)$/;
   function sourceUrl(input) {
@@ -20,6 +49,10 @@
     const pathname = url.pathname === '/health' ? '/api/bridge/health'
       : url.pathname === '/ready' ? '/api/bridge/ready' : url.pathname;
     return API_ORIGIN + pathname + url.search;
+  }
+  function rememberUnauthorized(response) {
+    if (response && response.status === 401) clearBridgeSession();
+    return response;
   }
   function guardedFetch(input, init) {
     const options = init || {};
@@ -37,25 +70,27 @@
       let candidate;
       try { candidate = JSON.parse(options.body || '{}').token; }
       catch { return Promise.reject(new Error('Solicitud de acceso inválida.')); }
-      if (typeof candidate !== 'string' || candidate.length < 12 || candidate.length > 128) return Promise.reject(new Error('Contraseña inválida. No se ha enviado.')); 
-      bridgeSession = '';
+      if (typeof candidate !== 'string' || candidate.length < 12 || candidate.length > 128) return Promise.reject(new Error('Contraseña inválida. No se ha enviado.'));
+      clearBridgeSession();
       return originalFetch(backendUrl(url), { ...options, method, headers, credentials: 'omit', mode: 'cors', redirect: 'error', referrerPolicy: 'no-referrer' })
         .then(response => {
           if (response.ok) {
             const ticket = response.headers.get('X-Sheily-Bridge-Session') || '';
-            if (!/^[A-Za-z0-9_-]{43}$/.test(ticket)) throw new Error('La pasarela no entregó una sesión válida.');
+            if (!TICKET_RE.test(ticket)) throw new Error('La pasarela no entregó una sesión válida.');
             bridgeSession = ticket;
+            writeStoredTicket(ticket);
           }
           return response;
         });
     }
     if (url.pathname === '/api/auth/session' && method === 'DELETE') {
       if (bridgeSession) headers.set('X-Sheily-Bridge-Session', bridgeSession);
-      bridgeSession = '';
+      clearBridgeSession();
     } else if (bridgeSession && (isApi(url.pathname) || url.pathname === '/health' || url.pathname === '/ready') && !login) {
       headers.set('X-Sheily-Bridge-Session', bridgeSession);
     }
-    return originalFetch(backendUrl(url), { ...options, method, headers, credentials: 'omit', mode: 'cors', redirect: 'error', referrerPolicy: 'no-referrer' });
+    return originalFetch(backendUrl(url), { ...options, method, headers, credentials: 'omit', mode: 'cors', redirect: 'error', referrerPolicy: 'no-referrer' })
+      .then(rememberUnauthorized);
   }
   root.fetch = guardedFetch;
 
@@ -146,7 +181,7 @@
         status.querySelector('strong').textContent = 'Consola remota accesible';
         status.classList.add('is-live');
         const paragraph = status.querySelector('p');
-        if (paragraph) paragraph.textContent = 'La conexión HTTPS responde. Introduce tu contraseña para acceder al chat, Custodia Privada, aprendizaje y administración autorizada. Las claves y sesiones privadas permanecen en memoria del puente y no se guardan en GitHub Pages; cada operación conserva sus permisos y confirmaciones del servidor.';
+        if (paragraph) paragraph.textContent = 'La conexión HTTPS responde. Introduce tu contraseña para acceder al chat, Custodia Privada, aprendizaje y administración autorizada. La contraseña no se guarda; el ticket opaco de la pasarela permanece en esta pestaña hasta que cierres sesión o la pestaña.';
       }
     } catch { /* Keep the accurate disconnected banner. */ }
   });
