@@ -283,6 +283,17 @@ async function apiRequest(path, options = {}) {
 }
 
 function showAccess(setupRequired = state.ownerSetupRequired) {
+  // The public GitHub Pages console is authenticated by the private Tailscale
+  // gateway. Never present an interactive password gate there.
+  if (typeof globalThis.SheilyPagesTransport !== 'undefined') {
+    state.ownerSetupRequired = false;
+    state.authenticated = false;
+    if ($('access-screen')) $('access-screen').hidden = true;
+    if ($('app-shell')) $('app-shell').hidden = false;
+    setConnected(false);
+    toast('Consola remota no disponible. Comprueba Tailscale y vuelve a cargar.');
+    return;
+  }
   state.ownerSetupRequired = Boolean(setupRequired);
   state.authEpoch++;
   state.authenticated = false;
@@ -7817,6 +7828,15 @@ async function authenticateWithToken(token) {
 }
 
 async function signOut() {
+  if (typeof globalThis.SheilyPagesTransport !== 'undefined') {
+    try {
+      await fetch('/api/auth/session', { method: 'DELETE', credentials: 'same-origin' });
+    } catch {
+      /* gateway will re-authenticate the next request */
+    }
+    await startAuthenticatedApp();
+    return;
+  }
   try {
     await fetch('/api/auth/session', { method: 'DELETE', credentials: 'same-origin' });
   } finally {
