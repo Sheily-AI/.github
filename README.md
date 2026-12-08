@@ -1,42 +1,39 @@
-# Sheily-AI · guía de la organización
+# SHEILY-AI · interfaz web
 
-<!-- current-state:start -->
-> [Estado local verificado](docs/ESTADO_VERIFICADO_ACTUAL.md) · [Inventario de documentos](docs/INVENTARIO_DOCUMENTAL_ACTUAL.md) — captura a 2026-11-24T19:53:23+01:00; no es un panel en vivo.
-<!-- current-state:end -->
+Este repositorio contiene el frontend estático de GitHub Pages de SHEILY. La
+interfaz está en `index.html`; `assets/site.js` mantiene el estado y las
+interacciones, mientras que los módulos separados implementan transporte,
+protecciones de página, resultados, cargas y exportación de memoria.
 
-Esta carpeta de GitHub mantiene la [portada pública de la organización](profile/README.md) y un índice de sus componentes. No es un panel en tiempo real.
+## Cómo se conecta
 
-## Áreas de trabajo
+- La página compone las vistas de conversación, historial, documentos,
+  memoria, aprendizaje, estado del sistema, administración, ajustes y
+  custodia privada.
+- `assets/pages-live-transport.js` adapta las llamadas de la interfaz al
+  backend remoto. Solo actúa en el origen de Pages configurado en el código,
+  traduce las rutas de salud a aliases del bridge y permite una lista
+  restringida de endpoints. Las demás llamadas privadas se rechazan.
+- El login envía el token al backend por HTTPS; la sesión puente se mantiene
+  en memoria JavaScript y se envía en una cabecera, no en la URL ni en
+  almacenamiento persistente del navegador. Los eventos de turnos se reciben
+  por `fetch`/SSE para poder incluir esa cabecera.
+- El frontend no implementa por sí mismo el motor de conversación, el
+  almacenamiento canónico ni la autorización del servidor: depende del
+  servicio remoto configurado.
+- `profile/catalog.json` y `scripts/generate_profile.py` mantienen una sección
+  generada del perfil de la organización a partir de metadatos de GitHub. El
+  script permite comprobar diferencias con `--check`.
 
-| Área | Repositorios | Alcance |
-| --- | --- | --- |
-| Cognición | [SHEILY-COGNITIVA](https://github.com/Sheily-AI/SHEILY-COGNITIVA) | Solicitudes, turnos, capacidades, memoria, permisos y gobernanza |
-| Adaptación y aprendizaje | [INICIO](https://github.com/Sheily-AI/INICIO), [TIDEX](https://github.com/Sheily-AI/TIDEX) | Observación, evaluación y promoción gobernada |
-| Evidencia externa | [GLOBUS](https://github.com/Sheily-AI/GLOBUS) | Recuperación y conciliación factual |
-| Memoria | [SHEILY-LIFELONG-MEMORY](https://github.com/Sheily-AI/SHEILY-LIFELONG-MEMORY) | Consolidación y candidatos de entrenamiento |
-| Integración y despliegue | [SHEILY-INICIO-CONNECTOR](https://github.com/Sheily-AI/SHEILY-INICIO-CONNECTOR), [SHEILY-DEPLOYMENT-ORCHESTRATOR](https://github.com/Sheily-AI/SHEILY-DEPLOYMENT-ORCHESTRATOR) | Contratos entre sistemas y releases |
-| Interfaces y auditoría | [SHEILY-ANDROID](https://github.com/Sheily-AI/SHEILY-ANDROID), [PROJECT-AUDITOR](https://github.com/Sheily-AI/PROJECT-AUDITOR) | Cliente Android y evidencia técnica |
+## Desarrollo
 
-Los enlaces anteriores corresponden a los nueve repositorios funcionales accesibles en la consulta del inventario. Algunos requieren permiso porque son privados.
+Se puede servir el árbol como contenido estático, por ejemplo:
 
-## Sistemas independientes
+```bash
+python3 -m http.server 8000
+```
 
-KV-SHEI / M-SLIM y SHEILY no son la misma arquitectura. KV-SHEI trata inferencia y K/V; SHEILY trata la cognición y sus responsabilidades de producto. No se declara integración, disponibilidad del repositorio ni desplegabilidad sin verificar las fuentes actuales de cada sistema.
-
-## Niveles de evidencia
-
-1. **Diseño:** documentación, contratos y límites de cada sistema.
-2. **Implementación:** código asociado a una revisión identificable.
-3. **Validación:** tests y workflows con registros y condiciones verificables.
-4. **Producción:** artefacto, proceso, configuración efectiva y prueba del servicio real.
-5. **Continuidad:** persistencia, recuperación y rollback verificados.
-
-Estos niveles no son intercambiables. Una prueba en verde no equivale automáticamente a un servicio funcional.
-
-## Cómo se mantiene esta guía
-
-- [`profile/README.md`](profile/README.md) es la portada visible en GitHub.
-- El Markdown se actualiza por cambios revisados; ningún workflow periódico sobrescribe la portada.
-- [`scripts/generate_profile.py`](scripts/generate_profile.py), [`profile/catalog.json`](profile/catalog.json) y sus pruebas se conservan únicamente por trazabilidad histórica, no como fuente automática de esta portada.
-- GitHub Actions, GitHub Projects y los registros de auditoría siguen siendo mecanismos independientes.
-- Los repositorios retirados o inaccesibles no se anuncian como destinos activos sin verificación nueva.
+La ruta de transporte en vivo está deliberadamente ligada al origen publicado;
+un preview local no equivale a una conexión funcional con el backend. Los
+workflows y `tests/` contienen las comprobaciones de CI para los scripts y el
+transporte de Pages.

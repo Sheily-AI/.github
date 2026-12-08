@@ -5,7 +5,7 @@
     "assets/pages-live-transport.js": "23c40860746f43d9d202bc864dce95e1146a64e279012130039d52eedba478c1",
     "assets/results.js": "ee7f76e9eb2b002b9fe29309254a64d18900f66aa7e17b6ae0398d1981aad6fe",
     "assets/site.css": "6235414d2dcc839a401d782f61b4a2ec0df17cd1ca3e44d9ce079eb23b235f41",
-    "assets/site.js": "a06c91c1f4fb19df04610b060f083b9612aceb70c47f9b08528397da16555a12",
+    "assets/site.js": "2104321f88d2001e8880d5eea03eff4272eed09b347a38a0ca62519b3ec4bca2",
     "assets/uploads.js": "f6cbd0d26a20e27c991bc65e32c08b6db3827788c41516c3ef7c6ce9fb3f8191",
     "assets/vendor/fflate.LICENSE": "0a1df3a083d0c010560aa342e87959c8c1070e6fd54545741f083f22d0c8b551",
     "assets/vendor/fflate.min.js": "462ef8041fc970e3615a20a9dd2b2e3047a073b2da729ef4f02b634bba8b7b83",
@@ -14,7 +14,13 @@
     "assets/vendor/markdown-it.LICENSE": "792c48c5a849a15fdf9e37e8bcf9e6d1dd13b32b46c642a748a0a46a9919d473",
     "assets/vendor/markdown-it.min.js": "635972b985228e8af9f0143647c68616b7a3bb09f6946e7e4a52e43dcf5e7be5",
     "assets/workspace.css": "2d21cafe056ff2cda6f74794c76b1586615800670da6a5ab838ecdd9785f838d",
-    "index.html": "e0ba40390c6d4f9b35fd5283ee545e8c777bad9622359b27a73949c7d7c3bc3a"
+    "assets/ux.css": "7f4c8085f41671b02d467b7dcbe4735194cf8b3d289aa62bdee9d1eace0643d5",
+    "assets/sheily-companion-reference.png": "622efdac6faf0bc924b6acc88ecb95ee436d7c7297c10c3a3cdc9900502c4067",
+    "assets/sheily-companion-rig-source.png": "9adfafdac6d250d566db7bca409f9767053edfa4786e810837ef9e82e2492d2a",
+    "assets/sheily-companion.png": "b49f53aa232c64bd7e374f9e43088b8bdeb6855968a418e810cd60b19ebc1e15",
+    "assets/sheily-avatar.png": "d7498817dc863fbe7078f38c1755d9516ff87930dc98a23f2783a1bbb65e62c7",
+    "assets/ux.js": "e3c1ef707afec73b99fd30b4e87eb2c810ad5a20484939f2b40d79808d95e8ef",
+    "index.html": "e2631ed42f9bfacafc1de8b7abf6cd821885765d262b003c04c7d332239c07aa"
   },
   "schema": "sheily.pages.build-provenance/v1",
   "source_repository": "Sheily-AI/SHEILY-COGNITIVA",

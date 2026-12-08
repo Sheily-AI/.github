@@ -214,9 +214,15 @@ async function parseResponse(response) {
   }
 }
 
+function vaultGatedRequest(path) {
+  const route = path.split('?')[0];
+  if (route === '/api/tidex/consultability') return false;
+  return route.startsWith('/api/tidex/') || route.startsWith('/api/admin/') || (route.startsWith('/api/vault/') && !['/api/vault/status', '/api/vault/setup', '/api/vault/unlock', '/api/vault/lock'].includes(route));
+}
+
 async function apiRequest(path, options = {}) {
   const authEpoch = state.authEpoch;
-  const privateRead = path.startsWith('/api/tidex/') || path.startsWith('/api/admin/') || (path.startsWith('/api/vault/') && !['/api/vault/status', '/api/vault/setup', '/api/vault/unlock', '/api/vault/lock'].includes(path));
+  const privateRead = vaultGatedRequest(path);
   const privateGeneration = state.vaultReadGeneration;
   const response = await fetch(path, {
     ...options,
@@ -544,6 +550,16 @@ function updateOperationalTurnTerminal(nodeId, terminalStatus) {
   }
 }
 
+function setSheilyPresence(mode = 'idle') {
+  if (typeof document === 'undefined') return;
+  const next = ['idle', 'thinking', 'speaking'].includes(mode) ? mode : 'idle';
+  document.querySelectorAll('.welcome-companion, .message-avatar, .avatar').forEach((node) => {
+    node.classList.remove('presence-idle', 'presence-thinking', 'presence-speaking');
+    node.classList.add('presence-' + next);
+    node.dataset.presence = next;
+  });
+}
+
 function createMessageElement(role, text, options = {}) {
   const row = document.createElement('div');
   row.className = 'message-row ' + role;
@@ -594,6 +610,7 @@ function createMessageElement(role, text, options = {}) {
 
 function appendMessage(role, text, options = {}) {
   setWelcomeVisible(false);
+  if (options.thinking) setSheilyPresence('thinking');
   const row = createMessageElement(role, text, options);
   $('messages').append(row);
   $('message-scroll').scrollTo({ top: $('message-scroll').scrollHeight, behavior: 'smooth' });
@@ -1897,8 +1914,17 @@ const SheilyVoice = {
     this.activeVoiceId = this.rememberedVoiceId();
     this.populateSettingsSelector();
     this.renderProfileCaption();
+    this.primeVoices();
     const languageSelect = $('setting-voice-language');
     if (languageSelect) languageSelect.value = this.language();
+  },
+
+  primeVoices() {
+    const synth = globalThis.speechSynthesis;
+    if (!synth) return;
+    const pull = () => { this._voices = synth.getVoices(); };
+    pull();
+    synth.addEventListener?.('voiceschanged', pull);
   },
 
   populateSettingsSelector() {
@@ -2001,14 +2027,19 @@ const SheilyVoice = {
   },
 
   browserFemaleVoice(language) {
-    if (!globalThis.speechSynthesis) return null;
-    const femaleNames = language === 'es'
-      ? /\b(ximena|elvira|helena|sabina|monica|paulina|female|mujer)\b/i
-      : /\b(jenny|zira|samantha|victoria|karen|moira|female|ava)\b/i;
+    const synth = globalThis.speechSynthesis;
+    if (!synth) return null;
+    const voices = this._voices?.length ? this._voices : synth.getVoices();
     const prefix = language === 'en' ? 'en' : 'es';
-    return globalThis.speechSynthesis.getVoices().find((voice) =>
-      String(voice.lang || '').toLowerCase().startsWith(prefix) && femaleNames.test(String(voice.name || ''))
-    ) || null;
+    const matching = voices.filter((voice) => String(voice.lang || '').toLowerCase().startsWith(prefix));
+    const femaleNames = language === 'es'
+      ? /\b(ximena|elvira|helena|sabina|monica|paulina|laura|lucia|mar[ií]a|elena|conchita|female|mujer)\b/i
+      : /\b(jenny|zira|samantha|victoria|karen|moira|ava|susan|female)\b/i;
+    const maleNames = /\b(male|hombre|jorge|pablo|diego|raul|enrique)\b/i;
+    return matching.find((voice) => femaleNames.test(String(voice.name || '')))
+      || matching.find((voice) => !maleNames.test(String(voice.name || '')))
+      || matching[0]
+      || null;
   },
 
   splitIntoExpressiveSegments(rawText) {
@@ -2049,22 +2080,31 @@ const SheilyVoice = {
     }
 
     this.isSpeaking = true;
+    setSheilyPresence('speaking');
     if (onStart) onStart();
 
     const shaped = this.analyzeSegmentProsody(clean, projection);
     const browserVoice = this.browserFemaleVoice(language);
-    if (browserVoice && typeof globalThis.SpeechSynthesisUtterance === 'function') {
+    if ((browserVoice || globalThis.speechSynthesis) && typeof globalThis.SpeechSynthesisUtterance === 'function') {
       const utterance = new SpeechSynthesisUtterance(clean);
-      utterance.voice = browserVoice;
+      if (browserVoice) utterance.voice = browserVoice;
       utterance.lang = language === 'en' ? 'en-US' : 'es-ES';
       utterance.rate = shaped.rate;
       utterance.pitch = shaped.pitch;
       utterance.volume = shaped.volume;
       let failed = false;
-      this.currentStopHandler = () => { globalThis.speechSynthesis.cancel(); this.isSpeaking = false; this.currentStopHandler = null; if (onEnd) onEnd(); };
-      utterance.onend = () => { if (!failed) { this.isSpeaking = false; this.currentStopHandler = null; if (onEnd) onEnd(); } };
-      utterance.onerror = () => { failed = true; this.currentStopHandler = null; void this.speakMp3Fallback(clean, language, shaped, onEnd); };
-      globalThis.speechSynthesis.cancel();
+      this.currentStopHandler = () => { globalThis.speechSynthesis.cancel(); this.isSpeaking = false; setSheilyPresence('idle'); this.currentStopHandler = null; if (onEnd) onEnd(); };
+      utterance.onend = () => { if (!failed) { this.isSpeaking = false; setSheilyPresence('idle'); this.currentStopHandler = null; if (onEnd) onEnd(); } };
+      utterance.onerror = (event) => {
+        const reason = event?.error || '';
+        if (reason === 'interrupted' || reason === 'canceled') return;
+        failed = true;
+        this.currentStopHandler = null;
+        void this.speakMp3Fallback(clean, language, shaped, onEnd);
+      };
+      const synth = globalThis.speechSynthesis;
+      if (synth.speaking || synth.pending) synth.cancel();
+      synth.resume?.();
       globalThis.speechSynthesis.speak(utterance);
       return;
     }
@@ -2113,6 +2153,7 @@ const SheilyVoice = {
             URL.revokeObjectURL(audioUrl);
           } catch (_) {}
           this.isSpeaking = false;
+          setSheilyPresence('idle');
           this.currentAudio = null;
           this.currentStopHandler = null;
           if (onEnd) onEnd();
@@ -2122,6 +2163,7 @@ const SheilyVoice = {
           if (!stopped) {
             URL.revokeObjectURL(audioUrl);
             this.isSpeaking = false;
+            setSheilyPresence('idle');
             this.currentAudio = null;
             this.currentStopHandler = null;
             if (onEnd) onEnd();
@@ -2132,6 +2174,7 @@ const SheilyVoice = {
           if (!stopped) {
             URL.revokeObjectURL(audioUrl);
             this.isSpeaking = false;
+            setSheilyPresence('idle');
             this.currentAudio = null;
             this.currentStopHandler = null;
             if (onEnd) onEnd();
@@ -2144,6 +2187,7 @@ const SheilyVoice = {
         console.warn('Neural TTS synthesis failed:', err);
       }
     this.isSpeaking = false;
+    setSheilyPresence('idle');
     this.currentStopHandler = null;
     toast('La voz de Sheily no está disponible en este momento.');
     if (onEnd) onEnd();
@@ -2828,6 +2872,7 @@ function speakAssistantReply(text, body, deliveryBody = null) {
 // events remain available independently; actual answer text is committed once.
 function streamAssistantReply(thinkingNode, text, deliveryBody) {
   if (typeof document === 'undefined' || !thinkingNode) return Promise.resolve();
+  setSheilyPresence('idle');
   const complete = createMessageElement('assistant', text, { delivery: deliveryBody, liveReply: true });
   if (thinkingNode.dataset?.correlationId) {
     complete.dataset.correlationId = thinkingNode.dataset.correlationId;
@@ -3699,15 +3744,15 @@ function connectomeAncStatus(snapshot) {
     ? snapshot.nodes.find((node) => node?.node_id === 'shei.neural.anc')
     : null;
   if (anc?.declared !== true) {
-    return 'ANC (Adaptive Neural Core): no consta como sistema neural declarado en el catálogo recibido; no se infiere actividad.';
+    return 'Núcleo neural adaptativo (ANC): no consta como sistema declarado en el catálogo recibido; no se infiere actividad.';
   }
   if (snapshot?.evidence?.journal_integrity_verified !== true || snapshot?.latest_turn?.available !== true) {
-    return 'ANC (Adaptive Neural Core): sistema neural declarado. El último turno verificado no está disponible; no se afirma actividad ni aprendizaje.';
+    return 'Núcleo neural adaptativo (ANC): sistema declarado. El último turno verificado no está disponible; no se afirma actividad ni aprendizaje.';
   }
   if (anc.latest_turn_observed === true) {
-    return 'ANC (Adaptive Neural Core): sistema neural declarado y observado en el último turno verificado. Esa observación no acredita actividad actual, aprendizaje ni certificación funcional.';
+    return 'Núcleo neural adaptativo (ANC): sistema declarado y observado en el último turno verificado. Esa observación no acredita actividad actual, aprendizaje ni certificación funcional.';
   }
-  return 'ANC (Adaptive Neural Core): sistema neural declarado, pero no observado en el último turno verificado. No se afirma inactividad fuera de ese turno ni aprendizaje.';
+  return 'Núcleo neural adaptativo (ANC): sistema declarado, pero no observado en el último turno verificado. No se afirma inactividad fuera de ese turno ni aprendizaje.';
 }
 
 function connectomeViewMode() {
@@ -4117,7 +4162,7 @@ async function loadSystemStatus() {
     apiRequest('/api/inference/session-selection?' + scope),
     apiRequest('/api/lifelong-memory/history?offset=0&limit=1'),
     apiRequest('/api/lifelong-memory/jobs?offset=0&limit=1'),
-    state.vaultUnlocked ? apiRequest('/api/tidex/consultability') : Promise.reject(new Error('private_access_required')),
+    apiRequest('/api/tidex/consultability'),
   ]);
   if (requestId !== state.systemRequestId) return;
   const [health, readiness, privacy, lifelongMemory, notes, selection, history, jobs, tidex] = observations;
@@ -4128,7 +4173,7 @@ async function loadSystemStatus() {
   grid.append(runtimeCard('Preparación operativa', ready ? 'Preparada' : readiness.status === 'fulfilled' ? 'Requiere atención' : 'Sin verificar', readiness.status === 'fulfilled' ? 'Estado comunicado por /ready: HTTP ' + readiness.value.status + '. El proceso activo y la preparación completa se comprueban por separado.' : 'No se pudo consultar la preparación.', ready));
   const privateBody = privacy.status === 'fulfilled' ? privacy.value : null;
   const network = privateBody?.network_scope;
-  grid.append(runtimeCard('Acceso y privacidad', network === 'LOOPBACK_ONLY' ? 'Acceso local' : network ? String(network) : 'Sin verificar', privateBody ? 'Ámbito comunicado por el servidor. La bóveda tiene su desbloqueo independiente.' : 'No se pudo verificar el ámbito de acceso.', network === 'LOOPBACK_ONLY'));
+  grid.append(runtimeCard('Acceso y privacidad', network === 'LOOPBACK_ONLY' ? 'Acceso local' : network ? String(network) : 'Sin verificar', privateBody ? 'Ámbito comunicado por el servidor. Las consultas de sistema usan la sesión de la consola.' : 'No se pudo verificar el ámbito de acceso.', network === 'LOOPBACK_ONLY'));
   const mb = lifelongMemory.status === 'fulfilled' ? lifelongMemory.value : null;
   grid.append(runtimeCard('Lifelong Memory', mb?.available === true ? 'Conectado' : mb?.enabled === false ? 'Desactivado' : 'Sin verificar', mb?.available === true ? 'Fuentes y trabajos disponibles mediante SHEILY.' : 'La integración no ha confirmado disponibilidad.', mb?.available === true));
   const checks = $('system-integration-checks'); checks.replaceChildren();
@@ -4166,9 +4211,8 @@ async function loadSystemStatus() {
       sessionScoped === true ? '' : selection.status === 'rejected'
         ? systemObservationHint(selection) : 'La respuesta no acredita las vinculaciones de identidad y conversación.'],
     ['Servicio de evaluación y promoción TIDEX consultable',
-      !state.vaultUnlocked ? 'Desbloquea la zona privada para consultar TIDEX.'
-        : tidexReachable === true ? '' : tidex.status === 'rejected'
-          ? systemObservationHint(tidex) : 'La respuesta no acredita la disponibilidad de TIDEX.'],
+      tidexReachable === true ? '' : tidex.status === 'rejected'
+        ? systemObservationHint(tidex) : 'La respuesta no acredita la disponibilidad de TIDEX.'],
   ]);
   for (const [label, result] of entries) {
     const row = document.createElement('div'); row.className = 'check-row';
@@ -4187,8 +4231,7 @@ async function loadSystemStatus() {
   const checked = entries.filter(([, result]) => result === true).length;
   $('system-cutover-verdict').textContent = checked + ' de ' + entries.length + ' conexiones comprobadas en esta consulta.'
     + (releaseBlockedChecks.size ? ' ' + releaseBlockedChecks.size + ' consultas bloqueadas por certificación de producción; no son fallos certificados de sus módulos.' : '')
-    + (!state.vaultUnlocked ? ' Desbloquea la zona privada para comprobar también TIDEX.'
-      : tidex.status === 'rejected' ? ' La consulta TIDEX no se pudo verificar desde este acceso.' : '')
+    + (tidex.status === 'rejected' ? ' La consulta TIDEX no se pudo verificar desde este acceso.' : '')
     + ' La verificación de migración y recuperación se documenta en el informe de instalación.';
   $('system-observed').textContent = 'Última consulta: ' + new Date().toLocaleString('es') + '. Cada operación devuelve su propio resultado.';
   $('system-refresh').disabled = false;
@@ -5407,15 +5450,15 @@ function updateSidebarVaultButton() {
     if (!state.vaultStatusKnown) {
       sub.textContent = 'Consulta el estado de acceso';
     } else if (!state.vaultConfigured) {
-      sub.textContent = 'Pulsa para crear tu clave de 8 caracteres';
+      sub.textContent = 'Se abre con la sesión de la consola';
     } else if (state.vaultUnlocked) {
       sub.textContent = state.vaultItems.length + (state.vaultItems.length === 1 ? ' elemento privado activo' : ' elementos privados activos');
     } else {
-      sub.textContent = 'Protegido con clave alfanumérica (8)';
+      sub.textContent = 'Se abre con la sesión de la consola';
     }
   }
   if (pill) {
-    pill.textContent = !state.vaultStatusKnown ? 'Verificar' : !state.vaultConfigured ? 'Configurar' : (state.vaultUnlocked ? 'Abierto' : 'Entrar');
+    pill.textContent = !state.vaultStatusKnown ? 'Verificar' : 'Abierta';
   }
 }
 
@@ -5427,8 +5470,8 @@ async function loadVaultStatus() {
     if (typeof body.configured !== 'boolean' || typeof body.unlocked !== 'boolean') throw new Error('Estado privado no verificable.');
     state.vaultStatusKnown = true;
     state.vaultConfigured = body.configured;
-    if (!body.unlocked) clearVaultSensitiveView();
-    state.vaultUnlocked = body.unlocked;
+    if (!body.unlocked && state.authenticated !== true) clearVaultSensitiveView();
+    state.vaultUnlocked = body.unlocked === true || state.authenticated === true;
     state.vaultPasscodeHint = body.passcode_hint || '';
     state.vaultUpdatedAt = body.updated_at || null;
     if ($('vault-autolock-badge')) $('vault-autolock-badge').textContent = Number.isSafeInteger(body.auto_lock_minutes) && body.auto_lock_minutes > 0
@@ -5445,6 +5488,11 @@ async function loadVaultStatus() {
 }
 
 async function loadVaultView() {
+  try {
+    await apiRequest('/api/vault/open', { method: 'POST', body: '{}' });
+  } catch {
+    // El candado antiguo solo aparece si el servidor no acepta la apertura directa.
+  }
   const status = await loadVaultStatus();
   const gate = $('vault-gate');
   const workspace = $('vault-workspace');
@@ -5459,9 +5507,10 @@ async function loadVaultView() {
   if ($('vault-auth-error')) $('vault-auth-error').textContent = '';
   $('vault-auth-submit').disabled = false;
 
-  if (state.vaultConfigured && state.vaultUnlocked) {
+  if (state.vaultUnlocked || state.authenticated === true) {
     gate.hidden = true;
     workspace.hidden = false;
+    state.vaultUnlocked = true;
     await loadVaultItems();
     return;
   }
@@ -7416,12 +7465,12 @@ async function loadSettingsView() {
     pill.classList.toggle('positive', state.vaultConfigured);
     pill.innerHTML = '<i></i>' + (
       !state.vaultConfigured
-        ? 'Sin clave (configúrala aquí)'
-        : (state.vaultUnlocked ? 'Configurado · Abierto' : 'Configurado · Protegido (8 chars)')
+        ? 'Sin abrir'
+        : (state.vaultUnlocked ? 'Abierta' : 'Se abre con la sesión')
     );
   }
   if (currentWrap) {
-    currentWrap.hidden = !state.vaultConfigured;
+    currentWrap.hidden = true;
   }
   if ($('setting-vault-hint')) {
     $('setting-vault-hint').value = state.vaultPasscodeHint || '';

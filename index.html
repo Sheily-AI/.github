@@ -5,9 +5,11 @@
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
   <meta name="theme-color" content="#355f4f">
   <meta name="description" content="Tu espacio personal con SHEILY para pensar, crear y avanzar.">
+  <meta name="robots" content="noindex,nofollow">
   <title>SHEILY · Tu espacio personal</title>
   <link rel="stylesheet" href="./assets/site.css">
   <link rel="stylesheet" href="./assets/workspace.css">
+  <link rel="stylesheet" href="./assets/ux.css">
   <script defer src="./assets/vendor/markdown-it.min.js"></script>
   <script defer src="./assets/vendor/fflate.min.js"></script>
   <script defer src="./assets/vendor/highlight.min.js"></script>
@@ -17,8 +19,10 @@
   <script defer src="./assets/site.js"></script>
   <script defer src="./assets/pages-guard.js"></script>
   <script defer src="./assets/pages-live-transport.js"></script>
+  <script defer src="./assets/ux.js"></script>
 </head>
 <body>
+  <noscript><p class="ux-noscript">SHEILY necesita JavaScript para funcionar. Actívalo y recarga la página.</p></noscript>
   <div class="app-shell" id="app-shell" hidden>
     <aside class="sidebar" id="sidebar" aria-label="Navegación principal">
       <div class="brand-row">
@@ -57,7 +61,7 @@
         </button>
         <button type="button" data-view="learning">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3 9 5-9 5-9-5zM5 10v6c4 4 10 4 14 0v-6M21 8v8"/></svg>
-          <span>Aprendizaje</span><small class="nav-subsystem">Lifelong Memory</small>
+          <span>Memoria y aprendizaje</span><small class="nav-subsystem">Lifelong Memory</small>
         </button>
         <p class="nav-section-label">Control</p>
         <button type="button" data-view="system">
@@ -76,7 +80,7 @@
 
       <section class="sidebar-recent" id="sidebar-recent" aria-label="Conversaciones recientes" hidden><h2>Recientes</h2><div id="recent-conversations"></div></section>
       <div class="sidebar-spacer"></div>
-      <button class="privacy-note privacy-vault-btn" id="private-vault-trigger" type="button" data-view="vault" aria-label="Abrir Custodia Privada protegida con contraseña">
+      <button class="privacy-note privacy-vault-btn" id="private-vault-trigger" type="button" data-view="vault" aria-label="Abrir Custodia Privada">
         <span class="vault-trigger-icon" id="vault-sidebar-icon" aria-hidden="true">
           <svg viewBox="0 0 24 24"><rect x="5" y="10" width="14" height="10" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg>
         </span>
@@ -87,8 +91,8 @@
         <span class="vault-trigger-pill" id="vault-sidebar-pill">🔒</span>
       </button>
       <button class="profile-button" type="button" data-view="settings">
-        <span class="avatar" id="sidebar-avatar">S</span>
-        <span><strong id="sidebar-profile-name">Sergio</strong><small id="connection-label">Conectando…</small></span>
+        <span class="avatar" id="sidebar-avatar" role="img" aria-label="Sheily, guía digital">S</span>
+        <span><strong id="sidebar-profile-name">Propietario</strong><small id="connection-label">Conectando…</small></span>
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg>
       </button>
     </aside>
@@ -125,7 +129,7 @@
 
       <div id="sheily-pages-status" class="pages-notice" role="status">
         <span class="pages-notice-dot" aria-hidden="true"></span>
-        <div class="pages-notice-copy"><strong>Web pública · comprobando conexión privada</strong><p>La interfaz procede del código canónico de SHEILY. Las funciones privadas solo se habilitan cuando responde la pasarela HTTPS autenticada; ninguna clave se guarda en GitHub Pages.</p></div>
+        <div class="pages-notice-copy"><strong>Web pública</strong><span class="pages-notice-state">Comprobando conexión privada</span><p>Las funciones privadas se habilitan cuando responde la pasarela HTTPS autenticada. Ninguna clave se guarda en GitHub Pages.</p></div>
       </div>
 
       <aside id="context-inspector-panel" class="context-inspector-panel" aria-label="Inspector de contexto y privacidad" hidden>
@@ -147,12 +151,44 @@
       <section class="view chat-view is-active" id="view-chat" data-page="chat">
         <div class="message-scroll" id="message-scroll">
           <div class="welcome" id="welcome">
-            <div class="welcome-mark" aria-hidden="true">
-              <span>S</span>
+            <div class="welcome-companion sheily-avatar-live" role="img" aria-label="Avatar vivo de SHEILY">
+              <img class="sheily-companion-reference" src="assets/sheily-companion-rig-source.png" alt="">
+              <svg class="sheily-avatar-svg" viewBox="0 0 220 300" aria-hidden="true" focusable="false">
+                <defs><linearGradient id="sheily-jacket" x1="0" x2="1"><stop offset="0" stop-color="#294d3f"/><stop offset="1" stop-color="#507b62"/></linearGradient></defs>
+                <g class="avatar-body">
+                  <path class="avatar-shadow" d="M42 294c5-39 24-66 50-74h36c28 8 45 35 50 74Z"/>
+                  <path class="avatar-jacket" d="M55 294c3-37 12-61 36-73l19 28 20-28c25 12 33 37 36 73Z"/>
+                  <path class="avatar-shirt" d="m94 220 16 28 20-28 9 74H85Z"/>
+                  <path class="avatar-arm avatar-arm-left" d="M83 226c-17 13-27 31-31 54l17 4 22-41Z"/>
+                  <path class="avatar-arm avatar-arm-right" d="M137 226c18 11 28 25 35 45l-15 10-28-39Z"/>
+                  <circle class="avatar-hand" cx="164" cy="273" r="7"/>
+                </g>
+                <g class="avatar-head">
+                  <path class="avatar-hair-back" d="M67 111c-4-48 18-78 51-78 36 0 54 28 48 78l-13 50H79Z"/>
+                  <path class="avatar-neck" d="M99 164v30c7 8 16 9 23 0v-30Z"/>
+                  <path class="avatar-face" d="M77 91c0-31 17-49 42-49s39 18 39 49c0 40-17 67-40 67S77 131 77 91Z"/>
+                  <path class="avatar-hair-front" d="M74 94c-5-42 14-66 45-66 26 0 43 20 42 57-10-19-24-27-43-29-12 17-25 27-44 38Z"/>
+                  <path class="avatar-brow avatar-brow-left" d="M91 96q8-6 16 0"/>
+                  <path class="avatar-brow avatar-brow-right" d="M127 96q8-6 16 0"/>
+                  <ellipse class="avatar-eye avatar-eye-left" cx="99" cy="105" rx="3.5" ry="4"/>
+                  <ellipse class="avatar-eye avatar-eye-right" cx="135" cy="105" rx="3.5" ry="4"/>
+                  <path class="avatar-nose" d="M116 107q-4 14 2 17"/>
+                  <path class="avatar-mouth" d="M106 137q10 8 20 0"/>
+                  <path class="avatar-mouth-open" d="M107 137q9 12 19 0q-9 4-19 0Z"/>
+                  <circle class="avatar-earring" cx="80" cy="132" r="3"/><circle class="avatar-earring" cx="156" cy="132" r="3"/>
+                </g>
+                <path class="avatar-neural" d="M108 209l10 8 11-11"/>
+              </svg>
             </div>
             <p class="eyebrow">TU ESPACIO PERSONAL</p>
-            <h1>¿Qué vamos a crear?</h1>
-            <p class="welcome-copy">Piensa, investiga y crea. Tus resultados, junto a la conversación.</p>
+            <h1>Hola, soy SHEILY</h1>
+            <p class="welcome-copy">Piensa, investiga y crea conmigo. Tus resultados quedan junto a la conversación.</p>
+            <div class="starter-prompts" aria-label="Ideas para empezar">
+              <button type="button" data-starter-prompt="Ayúdame a planificar el día con tres prioridades realistas.">Planificar el día</button>
+              <button type="button" data-starter-prompt="Resume esta idea y conviértela en próximos pasos.">Convertir una idea en pasos</button>
+              <button type="button" data-starter-prompt="Revisa este código y señala primero los riesgos importantes.">Revisar código</button>
+              <button type="button" data-starter-prompt="Explícame este tema con un ejemplo sencillo y luego con más profundidad.">Explicar un tema</button>
+            </div>
           </div>
           <div class="messages" id="messages" role="log" aria-live="polite"></div>
         </div>
@@ -428,7 +464,7 @@
       </section>
 
       <section class="view content-view vault-view" id="view-vault" data-page="vault" hidden>
-        <div class="vault-gate" id="vault-gate">
+        <div class="vault-gate" id="vault-gate" hidden>
           <div class="vault-gate-card">
             <div class="vault-emblem" aria-hidden="true">
               <div class="vault-emblem-ring"></div>
@@ -584,19 +620,24 @@
       </section>
 
       <section class="view content-view system-view" id="view-system" data-page="system" hidden>
-        <div class="content-head"><div><p class="eyebrow">OPERACIÓN</p><h1>Estado del sistema</h1><p>Disponibilidad, memoria, privacidad e integración consultadas al servidor.</p></div><button class="secondary-button" id="system-refresh" type="button">Actualizar estado</button></div>
+        <div class="content-head"><div><p class="eyebrow">OPERACIÓN</p><h1>Estado del sistema</h1><p>Disponibilidad, preparación, privacidad e integraciones consultadas al servidor.</p></div><button class="secondary-button" id="system-refresh" type="button">Actualizar estado</button></div>
         <p id="system-observed" class="section-status" role="status">Todavía no se ha consultado.</p>
         <div id="system-status-grid" class="runtime-grid"></div>
-        <section class="workspace-card" aria-labelledby="system-cutover-title"><div class="section-heading"><div><h2 id="system-cutover-title">Conexiones de SHEILY</h2><p>Estado actual de las conexiones de memoria, historial y aprendizaje.</p></div></div><p id="system-cutover-verdict" class="section-status" role="status" aria-live="polite">Pendiente de consultar los servicios.</p><div id="system-integration-checks" class="check-list"></div><div class="head-actions"><button type="button" class="secondary-button" data-view="memory">Ver memoria y versiones</button><button type="button" class="secondary-button" data-view="learning">Ver fuentes, trabajos y adaptadores</button><button type="button" class="secondary-button" data-view="vault">Comprobar zona privada</button></div></section>
+        <section class="workspace-card" aria-labelledby="system-cutover-title"><div class="section-heading"><div><p class="card-kicker">INTEGRACIONES</p><h2 id="system-cutover-title">Servicios conectados</h2><p>Memoria, historial, aprendizaje y evaluación que SHEILY puede consultar ahora.</p></div></div><p id="system-cutover-verdict" class="section-status" role="status" aria-live="polite">Aún no se han consultado los servicios.</p><div id="system-integration-checks" class="check-list"></div><div class="head-actions"><button type="button" class="secondary-button" data-view="memory">Abrir memoria</button><button type="button" class="secondary-button" data-view="learning">Abrir aprendizaje</button><button type="button" class="secondary-button" data-view="vault">Abrir zona privada</button></div></section>
         <section class="workspace-card connectome-card" aria-labelledby="connectome-title">
           <div class="section-heading">
-            <div><h2 id="connectome-title">Conectome: arquitectura y recorrido observado</h2><p>Catálogo de subsistemas COF, flujo obligatorio y transiciones del diario nativo verificado. No es un recuento exhaustivo de procesos o infraestructura del organismo. Solo lectura.</p></div>
-            <button class="secondary-button" id="connectome-refresh" type="button">Comprobar ahora</button>
+            <div><p class="card-kicker">MAPA DE SISTEMAS · SOLO LECTURA</p><h2 id="connectome-title">Mapa del sistema</h2><p>Conectome de SHEILY: arquitectura COF y actividad registrada. Muestra evidencia del recorrido; no sustituye la salud de los servicios.</p></div>
+            <button class="secondary-button" id="connectome-refresh" type="button">Actualizar recorrido</button>
+          </div>
+          <div class="connectome-explainer" aria-label="Cómo interpretar el recorrido">
+            <div><strong>Primero el estado</strong><span>La franja superior resume la evidencia disponible.</span></div>
+            <div><strong>Después el recorrido</strong><span>Las líneas muestran relaciones, no actividad por sí solas.</span></div>
+            <div><strong>Detalle bajo demanda</strong><span>Las rutas fuente quedan ocultas hasta solicitarlas.</span></div>
           </div>
           <p id="connectome-status" class="section-status" role="status" aria-live="polite">Pendiente de consultar el diario verificado.</p>
           <div id="connectome-alert" class="connectome-alert" role="status" aria-live="polite" hidden></div>
           <div class="connectome-legend" aria-label="Leyenda del diagrama">
-            <span><i class="legend-dot declared"></i>Subsistema COF declarado</span>
+            <span><i class="legend-dot declared"></i>Sistema COF declarado</span>
             <span><i class="legend-dot canonical"></i>Etapa obligatoria</span>
             <span><i class="legend-dot forward"></i>Avance normal</span>
             <span><i class="legend-dot skip-forward"></i>Salto de etapa</span>
@@ -606,12 +647,12 @@
             <span><i class="legend-dot active"></i>Etapa activa según el diario</span>
           </div>
           <fieldset class="connectome-scope" aria-label="Vista del Conectome">
-            <legend>Qué quieres ver</legend>
-            <label><input id="connectome-mode-live" name="connectome-mode" type="radio" value="live" checked>En vivo ahora</label>
-            <label><input id="connectome-mode-history" name="connectome-mode" type="radio" value="history">Último turno histórico</label>
-            <label><input id="connectome-mode-architecture" name="connectome-mode" type="radio" value="architecture">Arquitectura declarada</label>
+            <legend>Vista del recorrido</legend>
+            <label><input id="connectome-mode-live" name="connectome-mode" type="radio" value="live" checked><span><strong>En vivo</strong><small>diario actual</small></span></label>
+            <label><input id="connectome-mode-history" name="connectome-mode" type="radio" value="history"><span><strong>Último turno</strong><small>evidencia histórica</small></span></label>
+            <label><input id="connectome-mode-architecture" name="connectome-mode" type="radio" value="architecture"><span><strong>Arquitectura</strong><small>catálogo declarado</small></span></label>
           </fieldset>
-          <p id="connectome-anc-status" class="connectome-anc-status" role="status" aria-live="polite">ANC: pendiente de consultar el catálogo y el diario verificado.</p>
+          <p id="connectome-anc-status" class="connectome-anc-status" role="status" aria-live="polite">Núcleo neural adaptativo (ANC): aún no consultado.</p>
           <div id="connectome-empty" class="connectome-empty" role="status" hidden></div>
           <div id="connectome-graph" class="connectome-graph" role="img" aria-label="Diagrama del conectome de SHEILY"></div>
           <details class="connectome-paths"><summary>Ver todos los nodos y sus rutas fuente declaradas</summary><ol id="connectome-source-paths"></ol></details>
@@ -655,7 +696,7 @@
                 <span class="avatar large" id="settings-avatar-preview">S</span>
                 <div>
                   <span class="panel-kicker">IDENTIDAD DEL ESPACIO</span>
-                  <h2 id="settings-owner-heading">Sergio</h2>
+                  <h2 id="settings-owner-heading">Propietario</h2>
                   <p id="settings-owner-subheading">Propietario y autoridad de este espacio</p>
                 </div>
               </div>
@@ -664,7 +705,7 @@
             <div class="settings-form-grid">
               <label class="settings-field">
                 <span>Nombre visible</span>
-                <input id="setting-display-name" type="text" maxlength="48" value="Sergio" placeholder="Tu nombre">
+                <input id="setting-display-name" type="text" maxlength="48" value="" placeholder="Tu nombre">
               </label>
               <label class="settings-field">
                 <span>Rol o descripción</span>
@@ -672,7 +713,7 @@
               </label>
               <label class="settings-field">
                 <span>Correo de referencia / autoría</span>
-                <input id="setting-email-hint" type="email" maxlength="96" value="sheily.neural@gmail.com" placeholder="sheily.neural@gmail.com">
+                <input id="setting-email-hint" type="email" maxlength="96" value="" placeholder="tu@correo.com">
               </label>
               <label class="settings-field">
                 <span>Idioma principal de interfaz y respuesta</span>
@@ -693,8 +734,8 @@
                 </div>
                 <div>
                   <span class="panel-kicker">BÓVEDA PERSONAL PROTEGIDA</span>
-                  <h2>Custodia Privada y Contraseña (8 caracteres)</h2>
-                  <p id="settings-vault-summary">Protege tus fotos, vídeos, audios, contraseñas, direcciones web, chats, apuntes y archivos con una clave alfanumérica de 8 caracteres.</p>
+                  <h2>Custodia Privada</h2>
+                  <p id="settings-vault-summary">Se abre con la sesión de la consola. No hay contraseña de 8 caracteres.</p>
                 </div>
               </div>
               <div class="setting-actions">
@@ -704,11 +745,11 @@
             </header>
 
             <div class="settings-form-grid">
-              <label class="settings-field" id="setting-current-passcode-wrap">
-                <span>Contraseña actual (8 caracteres, si ya existe)</span>
-                <input id="setting-current-passcode" type="password" maxlength="8" placeholder="Clave actual (8 caracteres)" autocomplete="off">
+              <label class="settings-field" id="setting-current-passcode-wrap" hidden>
+                <span>Contraseña actual</span>
+                <input id="setting-current-passcode" type="password" maxlength="8" autocomplete="off" hidden>
               </label>
-              <label class="settings-field">
+              <label class="settings-field" hidden>
                 <span>Nueva contraseña (exactamente 8 letras y números)</span>
                 <input id="setting-new-passcode" type="password" maxlength="8" placeholder="Ej: Sheily26" autocomplete="off">
               </label>
@@ -722,9 +763,9 @@
                   <option value="120">2 horas</option>
                 </select>
               </label>
-              <div class="settings-field settings-field-action">
+              <div class="settings-field settings-field-action" hidden>
                 <span>Actualizar llave de la bóveda</span>
-                <button class="secondary-button" id="setting-save-passcode-btn" type="button">Guardar contraseña de 8 caracteres</button>
+                <button class="secondary-button" id="setting-save-passcode-btn" type="button" hidden>Guardar</button>
               </div>
             </div>
             <p class="settings-inline-feedback" id="setting-passcode-feedback" role="status"></p>
