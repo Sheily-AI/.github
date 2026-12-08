@@ -4,22 +4,34 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const vm = require('node:vm');
 
-function build() {
+function memoryStorage() {
+  const data = new Map();
+  return {
+    getItem(key) { return data.has(String(key)) ? data.get(String(key)) : null; },
+    setItem(key, value) { data.set(String(key), String(value)); },
+    removeItem(key) { data.delete(String(key)); },
+    clear() { data.clear(); },
+  };
+}
+
+function build(extra = {}) {
   const calls = [];
+  const sessionStorage = extra.sessionStorage || memoryStorage();
   const sandbox = {
     location: {origin:'https://sheily-ai.github.io', href:'https://sheily-ai.github.io/.github/'},
     Headers, AbortController, TextDecoder, URL, Promise, console,
+    sessionStorage,
     fetch: async (url, options = {}) => {
       calls.push({url, options});
-      const status = String(url).endsWith('/api/auth/session') ? 204 : 200;
+      const status = String(url).endsWith('/api/auth/session') ? 204 : (extra.statusFor?.(url, options) ?? 200);
       const headers = new Headers();
       if (String(url).endsWith('/api/auth/session') && String(options.method).toUpperCase() === 'POST') headers.set('X-Sheily-Bridge-Session', 'x'.repeat(43));
-      return {status, ok: true, headers, body: null};
+      return {status, ok: status >= 200 && status < 300, headers, body: null};
     }
   };
   sandbox.globalThis = sandbox;
   vm.runInNewContext(fs.readFileSync('assets/pages-live-transport.js','utf8'), sandbox);
-  return {calls, sandbox};
+  return {calls, sandbox, sessionStorage};
 }
 
 test('no initial password; requests route to pinned HTTPS only', async () => {
@@ -33,10 +45,11 @@ test('no initial password; requests route to pinned HTTPS only', async () => {
 });
 
 test('owner password is used once then only an opaque server ticket is sent', async () => {
-  const {calls, sandbox} = build();
+  const {calls, sandbox, sessionStorage} = build();
   const password = 'PrivatePass2026Secure';
   await sandbox.fetch('/api/auth/session', {method:'POST', headers:{'Content-Type':'application/json'},body:JSON.stringify({token:password})});
   assert.equal(sandbox.SheilyPagesTransport.isAuthenticated(), true);
+  assert.equal(sessionStorage.getItem('sheily.pages.bridgeTicket'), 'x'.repeat(43));
   await sandbox.fetch('/api/conversations/abc');
   assert.equal(calls[1].options.headers.get('x-sheily-bridge-session'), 'x'.repeat(43));
   assert.equal(calls[1].options.headers.has('x-console-token'), false);
@@ -49,8 +62,42 @@ test('owner password is used once then only an opaque server ticket is sent', as
   await sandbox.fetch('/api/auth/session', {method:'DELETE'});
   assert.equal(calls[2].options.headers.get('x-sheily-bridge-session'), 'x'.repeat(43));
   assert.equal(sandbox.SheilyPagesTransport.isAuthenticated(), false);
+  assert.equal(sessionStorage.getItem('sheily.pages.bridgeTicket'), null);
   await sandbox.fetch('/api/chat', {method:'POST',body:'{}'});
   assert.equal(calls.at(-1).options.headers.has('x-sheily-bridge-session'), false);
+});
+
+test('opaque ticket survives a reload through sessionStorage without storing the password', async () => {
+  const shared = memoryStorage();
+  const password = 'PrivatePass2026Secure';
+  const first = build({ sessionStorage: shared });
+  await first.sandbox.fetch('/api/auth/session', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ token: password }),
+  });
+  assert.equal(shared.getItem('sheily.pages.bridgeTicket'), 'x'.repeat(43));
+  assert.equal(String(shared.getItem('sheily.pages.bridgeTicket') || '').includes(password), false);
+  assert.equal(password.length >= 12, true);
+
+  const reloaded = build({ sessionStorage: shared });
+  assert.equal(reloaded.sandbox.SheilyPagesTransport.isAuthenticated(), true);
+  await reloaded.sandbox.fetch('/api/conversations');
+  assert.equal(reloaded.calls[0].options.headers.get('x-sheily-bridge-session'), 'x'.repeat(43));
+  assert.equal(JSON.stringify(reloaded.calls[0].options).includes(password), false);
+});
+
+test('stale opaque ticket is cleared after unauthorized responses', async () => {
+  const shared = memoryStorage();
+  shared.setItem('sheily.pages.bridgeTicket', 'y'.repeat(43));
+  const {sandbox, sessionStorage} = build({
+    sessionStorage: shared,
+    statusFor: () => 401,
+  });
+  assert.equal(sandbox.SheilyPagesTransport.isAuthenticated(), true);
+  await sandbox.fetch('/api/conversations');
+  assert.equal(sandbox.SheilyPagesTransport.isAuthenticated(), false);
+  assert.equal(sessionStorage.getItem('sheily.pages.bridgeTicket'), null);
 });
 
 test('owner production surfaces use the scoped ticket while arbitrary endpoints stay blocked', async () => {
@@ -92,6 +139,7 @@ test('a login response without a valid opaque ticket fails closed', async () => 
   const source = fs.readFileSync('assets/pages-live-transport.js', 'utf8');
   const broken = {
     location: sandbox.location, Headers, AbortController, TextDecoder, URL, Promise, console,
+    sessionStorage: memoryStorage(),
     fetch: async () => ({ status:204, ok:true, headers:new Headers(), body:null }),
   };
   broken.globalThis=broken;
