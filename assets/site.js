@@ -214,9 +214,15 @@ async function parseResponse(response) {
   }
 }
 
+function vaultGatedRequest(path) {
+  const route = path.split('?')[0];
+  if (route === '/api/tidex/consultability') return false;
+  return route.startsWith('/api/tidex/') || route.startsWith('/api/admin/') || (route.startsWith('/api/vault/') && !['/api/vault/status', '/api/vault/setup', '/api/vault/unlock', '/api/vault/lock'].includes(route));
+}
+
 async function apiRequest(path, options = {}) {
   const authEpoch = state.authEpoch;
-  const privateRead = path.startsWith('/api/tidex/') || path.startsWith('/api/admin/') || (path.startsWith('/api/vault/') && !['/api/vault/status', '/api/vault/setup', '/api/vault/unlock', '/api/vault/lock'].includes(path));
+  const privateRead = vaultGatedRequest(path);
   const privateGeneration = state.vaultReadGeneration;
   const response = await fetch(path, {
     ...options,
@@ -4139,7 +4145,7 @@ async function loadSystemStatus() {
     apiRequest('/api/inference/session-selection?' + scope),
     apiRequest('/api/lifelong-memory/history?offset=0&limit=1'),
     apiRequest('/api/lifelong-memory/jobs?offset=0&limit=1'),
-    state.vaultUnlocked ? apiRequest('/api/tidex/consultability') : Promise.reject(new Error('private_access_required')),
+    apiRequest('/api/tidex/consultability'),
   ]);
   if (requestId !== state.systemRequestId) return;
   const [health, readiness, privacy, lifelongMemory, notes, selection, history, jobs, tidex] = observations;
@@ -4150,7 +4156,7 @@ async function loadSystemStatus() {
   grid.append(runtimeCard('Preparación operativa', ready ? 'Preparada' : readiness.status === 'fulfilled' ? 'Requiere atención' : 'Sin verificar', readiness.status === 'fulfilled' ? 'Estado comunicado por /ready: HTTP ' + readiness.value.status + '. El proceso activo y la preparación completa se comprueban por separado.' : 'No se pudo consultar la preparación.', ready));
   const privateBody = privacy.status === 'fulfilled' ? privacy.value : null;
   const network = privateBody?.network_scope;
-  grid.append(runtimeCard('Acceso y privacidad', network === 'LOOPBACK_ONLY' ? 'Acceso local' : network ? String(network) : 'Sin verificar', privateBody ? 'Ámbito comunicado por el servidor. La bóveda tiene su desbloqueo independiente.' : 'No se pudo verificar el ámbito de acceso.', network === 'LOOPBACK_ONLY'));
+  grid.append(runtimeCard('Acceso y privacidad', network === 'LOOPBACK_ONLY' ? 'Acceso local' : network ? String(network) : 'Sin verificar', privateBody ? 'Ámbito comunicado por el servidor. Las consultas de sistema usan la sesión de la consola.' : 'No se pudo verificar el ámbito de acceso.', network === 'LOOPBACK_ONLY'));
   const mb = lifelongMemory.status === 'fulfilled' ? lifelongMemory.value : null;
   grid.append(runtimeCard('Lifelong Memory', mb?.available === true ? 'Conectado' : mb?.enabled === false ? 'Desactivado' : 'Sin verificar', mb?.available === true ? 'Fuentes y trabajos disponibles mediante SHEILY.' : 'La integración no ha confirmado disponibilidad.', mb?.available === true));
   const checks = $('system-integration-checks'); checks.replaceChildren();
@@ -4188,8 +4194,7 @@ async function loadSystemStatus() {
       sessionScoped === true ? '' : selection.status === 'rejected'
         ? systemObservationHint(selection) : 'La respuesta no acredita las vinculaciones de identidad y conversación.'],
     ['Servicio de evaluación y promoción TIDEX consultable',
-      !state.vaultUnlocked ? 'Desbloquea la zona privada para consultar TIDEX.'
-        : tidexReachable === true ? '' : tidex.status === 'rejected'
+      tidexReachable === true ? '' : tidex.status === 'rejected'
           ? systemObservationHint(tidex) : 'La respuesta no acredita la disponibilidad de TIDEX.'],
   ]);
   for (const [label, result] of entries) {
@@ -4209,8 +4214,7 @@ async function loadSystemStatus() {
   const checked = entries.filter(([, result]) => result === true).length;
   $('system-cutover-verdict').textContent = checked + ' de ' + entries.length + ' conexiones comprobadas en esta consulta.'
     + (releaseBlockedChecks.size ? ' ' + releaseBlockedChecks.size + ' consultas bloqueadas por certificación de producción; no son fallos certificados de sus módulos.' : '')
-    + (!state.vaultUnlocked ? ' Desbloquea la zona privada para comprobar también TIDEX.'
-      : tidex.status === 'rejected' ? ' La consulta TIDEX no se pudo verificar desde este acceso.' : '')
+    + (tidex.status === 'rejected' ? ' La consulta TIDEX no se pudo verificar desde este acceso.' : '')
     + ' La verificación de migración y recuperación se documenta en el informe de instalación.';
   $('system-observed').textContent = 'Última consulta: ' + new Date().toLocaleString('es') + '. Cada operación devuelve su propio resultado.';
   $('system-refresh').disabled = false;
@@ -5428,16 +5432,16 @@ function updateSidebarVaultButton() {
   if (sub) {
     if (!state.vaultStatusKnown) {
       sub.textContent = 'Consulta el estado de acceso';
-    } else if (!state.vaultConfigured) {
-      sub.textContent = 'Pulsa para crear tu clave de 8 caracteres';
     } else if (state.vaultUnlocked) {
-      sub.textContent = state.vaultItems.length + (state.vaultItems.length === 1 ? ' elemento privado activo' : ' elementos privados activos');
+      sub.textContent = state.vaultItems.length
+        ? state.vaultItems.length + (state.vaultItems.length === 1 ? ' elemento privado activo' : ' elementos privados activos')
+        : 'Abierta con la sesión de la consola';
     } else {
-      sub.textContent = 'Protegido con clave alfanumérica (8)';
+      sub.textContent = 'Abierta con la sesión de la consola';
     }
   }
   if (pill) {
-    pill.textContent = !state.vaultStatusKnown ? 'Verificar' : !state.vaultConfigured ? 'Configurar' : (state.vaultUnlocked ? 'Abierto' : 'Entrar');
+    pill.textContent = !state.vaultStatusKnown ? 'Verificar' : 'Abierta';
   }
 }
 
@@ -5449,8 +5453,8 @@ async function loadVaultStatus() {
     if (typeof body.configured !== 'boolean' || typeof body.unlocked !== 'boolean') throw new Error('Estado privado no verificable.');
     state.vaultStatusKnown = true;
     state.vaultConfigured = body.configured;
-    if (!body.unlocked) clearVaultSensitiveView();
-    state.vaultUnlocked = body.unlocked;
+    if (!body.unlocked && state.authenticated !== true) clearVaultSensitiveView();
+    state.vaultUnlocked = body.unlocked === true || state.authenticated === true;
     state.vaultPasscodeHint = body.passcode_hint || '';
     state.vaultUpdatedAt = body.updated_at || null;
     if ($('vault-autolock-badge')) $('vault-autolock-badge').textContent = Number.isSafeInteger(body.auto_lock_minutes) && body.auto_lock_minutes > 0
@@ -5481,9 +5485,10 @@ async function loadVaultView() {
   if ($('vault-auth-error')) $('vault-auth-error').textContent = '';
   $('vault-auth-submit').disabled = false;
 
-  if (state.vaultConfigured && state.vaultUnlocked) {
+  if (state.vaultUnlocked || state.authenticated === true) {
     gate.hidden = true;
     workspace.hidden = false;
+    state.vaultUnlocked = true;
     await loadVaultItems();
     return;
   }

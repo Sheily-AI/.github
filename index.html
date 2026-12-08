@@ -76,7 +76,7 @@
 
       <section class="sidebar-recent" id="sidebar-recent" aria-label="Conversaciones recientes" hidden><h2>Recientes</h2><div id="recent-conversations"></div></section>
       <div class="sidebar-spacer"></div>
-      <button class="privacy-note privacy-vault-btn" id="private-vault-trigger" type="button" data-view="vault" aria-label="Abrir Custodia Privada protegida con contraseña">
+      <button class="privacy-note privacy-vault-btn" id="private-vault-trigger" type="button" data-view="vault" aria-label="Abrir Custodia Privada">
         <span class="vault-trigger-icon" id="vault-sidebar-icon" aria-hidden="true">
           <svg viewBox="0 0 24 24"><rect x="5" y="10" width="14" height="10" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg>
         </span>
@@ -437,7 +437,7 @@
             <p class="eyebrow" id="vault-gate-eyebrow">ESPACIO PERSONAL PROTEGIDO</p>
             <h1 id="vault-gate-title">Custodia Privada</h1>
             <p class="vault-gate-copy" id="vault-gate-copy">
-              Introduce tu contraseña personal de <strong>exactamente 8 caracteres (combinando letras y números)</strong> para entrar en tu Custodia Privada de fotos, vídeos, audios, contraseñas, direcciones web, chats, apuntes y archivos.
+              La custodia se abre con la sesión de la consola. No pide una clave aparte.
             </p>
             <form class="vault-auth-form" id="vault-auth-form" autocomplete="off">
               <div class="vault-pin-slots" id="vault-pin-slots" aria-hidden="true">
@@ -473,7 +473,7 @@
               </button>
             </form>
             <button class="secondary-button" id="vault-status-refresh" type="button">Volver a comprobar acceso</button>
-            <p class="vault-security-warning">Seguridad actual: clave obligatoria de 8 caracteres y cifrado administrado por el servidor. No se ha certificado cifrado de extremo a extremo. Evita custodiar credenciales críticas hasta completar la migración criptográfica.</p>
+            <p class="vault-security-warning">La custodia se abre con la sesión de la consola. El cifrado de extremo a extremo no está certificado.</p>
             <div class="vault-gate-features">
               <span>📸 Fotos y Vídeos</span>
               <span>🔑 Contraseñas</span>
@@ -693,8 +693,8 @@
                 </div>
                 <div>
                   <span class="panel-kicker">BÓVEDA PERSONAL PROTEGIDA</span>
-                  <h2>Custodia Privada y Contraseña (8 caracteres)</h2>
-                  <p id="settings-vault-summary">Protege tus fotos, vídeos, audios, contraseñas, direcciones web, chats, apuntes y archivos con una clave alfanumérica de 8 caracteres.</p>
+                  <h2>Custodia Privada</h2>
+                  <p id="settings-vault-summary">Se abre con la sesión de la consola. No pide una clave aparte.</p>
                 </div>
               </div>
               <div class="setting-actions">
@@ -724,7 +724,7 @@
               </label>
               <div class="settings-field settings-field-action">
                 <span>Actualizar llave de la bóveda</span>
-                <button class="secondary-button" id="setting-save-passcode-btn" type="button">Guardar contraseña de 8 caracteres</button>
+                <button class="secondary-button" id="setting-save-passcode-btn" type="button" hidden>Guardar</button>
               </div>
             </div>
             <p class="settings-inline-feedback" id="setting-passcode-feedback" role="status"></p>
