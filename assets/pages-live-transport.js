@@ -1,8 +1,9 @@
 'use strict';
-/* SHEILY GitHub Pages ↔ owner-authenticated console. Passwords never enter the
-   repository, URL, cookies, LocalStorage or sessionStorage. An opaque bridge
-   ticket may be held in sessionStorage for the current tab so a reload does not
-   bounce back to the password screen. The origin is intentionally pinned. */
+/* SHEILY GitHub Pages ↔ private Tailscale console gateway. Passwords never enter
+   the repository, URL, cookies, LocalStorage or sessionStorage. The gateway can
+   authenticate the public web itself, so the Pages UI does not ask for a password.
+   An opaque bridge ticket may still be held in sessionStorage when a manual login
+   path is used. The origin is intentionally pinned. */
 (function (root) {
   if (typeof root.location === 'undefined' || root.location.origin !== 'https://sheily-ai.github.io') return;
   const API_ORIGIN = 'https://yo-venus-series.tail2ed060.ts.net:8443';
@@ -166,10 +167,12 @@
     }
     close() { this._closed = true; this.readyState = 2; this._abort.abort(); }
   }
+  let passwordlessWeb = false;
   root.EventSource = AuthorizedEventSource;
   root.SheilyPagesTransport = Object.freeze({
     backendOrigin: API_ORIGIN,
-    isAuthenticated: () => Boolean(bridgeSession),
+    isAuthenticated: () => Boolean(bridgeSession) || passwordlessWeb,
+    passwordless: () => passwordlessWeb,
   });
 
   if (root.document) root.document.addEventListener('DOMContentLoaded', async () => {
@@ -178,10 +181,17 @@
     try {
       const response = await guardedFetch('/api/auth/status', { signal: AbortSignal.timeout(7000) });
       if (response.ok) {
+        let body = {};
+        try { body = await response.clone().json(); } catch { body = {}; }
+        passwordlessWeb = body.web_password_required === false;
         status.querySelector('strong').textContent = 'Consola remota accesible';
         status.classList.add('is-live');
         const paragraph = status.querySelector('p');
-        if (paragraph) paragraph.textContent = 'La conexión HTTPS responde. Introduce tu contraseña para acceder al chat, Custodia Privada, aprendizaje y administración autorizada. La contraseña no se guarda; el ticket opaco de la pasarela permanece en esta pestaña hasta que cierres sesión o la pestaña.';
+        if (paragraph) {
+          paragraph.textContent = passwordlessWeb
+            ? 'La conexión HTTPS responde. El acceso web no pide contraseña: Tailscale y la pasarela autentican la consola.'
+            : 'La conexión HTTPS responde. Introduce tu contraseña para acceder al chat, Custodia Privada, aprendizaje y administración autorizada.';
+        }
       }
     } catch { /* Keep the accurate disconnected banner. */ }
   });
