@@ -1,13 +1,43 @@
 'use strict';
-/* SHEILY GitHub Pages ↔ owner-authenticated console. No passwords in repository,
-   URL, cookies, LocalStorage or sessionStorage. The origin is intentionally pinned. */
+/* SHEILY GitHub Pages ↔ private Tailscale console gateway. Passwords never enter
+   the repository, URL, cookies, LocalStorage or sessionStorage. The gateway can
+   authenticate the public web itself, so the Pages UI does not ask for a password.
+   An opaque bridge ticket may still be held in sessionStorage when a manual login
+   path is used. The origin is intentionally pinned. */
 (function (root) {
   if (typeof root.location === 'undefined' || root.location.origin !== 'https://sheily-ai.github.io') return;
   const API_ORIGIN = 'https://yo-venus-series.tail2ed060.ts.net:8443';
   const originalFetch = root.fetch.bind(root);
+  const TICKET_KEY = 'sheily.pages.bridgeTicket';
+  const TICKET_RE = /^[A-Za-z0-9_-]{43}$/;
+  function readStoredTicket() {
+    try {
+      const value = root.sessionStorage && root.sessionStorage.getItem(TICKET_KEY);
+      return typeof value === 'string' && TICKET_RE.test(value) ? value : '';
+    } catch {
+      return '';
+    }
+  }
+  function writeStoredTicket(ticket) {
+    try {
+      if (!root.sessionStorage) return;
+      if (ticket) root.sessionStorage.setItem(TICKET_KEY, ticket);
+      else root.sessionStorage.removeItem(TICKET_KEY);
+    } catch {
+      /* private mode / quota: keep the in-memory ticket only */
+    }
+  }
+  function clearBridgeSession() {
+    bridgeSession = '';
+    writeStoredTicket('');
+  }
   let bridgeSession = '';
+  {
+    const stored = readStoredTicket();
+    if (stored) bridgeSession = stored;
+  }
   const PUBLIC_PATH = /^\/(?:api\/|health(?:\/|$)|ready(?:\/|$))/;
-  const SAFE_PATH = /^\/api\/(?:auth\/(?:setup|session|status)|chat|conversations(?:\/.*)?|control\/(?:turns(?:\/.*)?|access)|attachments(?:\/.*)?|memories(?:\/.*)?|settings|privacy|vault(?:\/.*)?|admin(?:\/.*)?|tidex(?:\/.*)?|workspace\/(?:closure|refresh)|inference\/session-selection(?:\/.*)?|lifelong-memory(?:\/.*)?|overview|meta|artifacts\/download|previews(?:\/.*)?|connectome\/observed|tts\/speak)$/;
+  const SAFE_PATH = /^\/api\/(?:auth\/(?:setup|session|status)|chat|conversations(?:\/.*)?|control\/(?:turns(?:\/.*)?|access)|attachments(?:\/.*)?|memories(?:\/.*)?|settings|privacy|vault(?:\/.*)?|admin(?:\/.*)?|avatar(?:\/status|\/start)|tidex(?:\/.*)?|workspace\/(?:closure|refresh)|inference\/session-selection(?:\/.*)?|lifelong-memory(?:\/.*)?|overview|meta|artifacts\/download|previews(?:\/.*)?|connectome\/observed|tts\/speak)$/;
   function sourceUrl(input) {
     const raw = typeof input === 'string' ? input : input && typeof input.href === 'string' ? input.href : input && input.url;
     return new URL(raw, root.location.href);
@@ -20,6 +50,10 @@
     const pathname = url.pathname === '/health' ? '/api/bridge/health'
       : url.pathname === '/ready' ? '/api/bridge/ready' : url.pathname;
     return API_ORIGIN + pathname + url.search;
+  }
+  function rememberUnauthorized(response) {
+    if (response && response.status === 401) clearBridgeSession();
+    return response;
   }
   function guardedFetch(input, init) {
     const options = init || {};
@@ -37,25 +71,27 @@
       let candidate;
       try { candidate = JSON.parse(options.body || '{}').token; }
       catch { return Promise.reject(new Error('Solicitud de acceso inválida.')); }
-      if (typeof candidate !== 'string' || candidate.length < 12 || candidate.length > 128) return Promise.reject(new Error('Contraseña inválida. No se ha enviado.')); 
-      bridgeSession = '';
+      if (typeof candidate !== 'string' || candidate.length < 12 || candidate.length > 128) return Promise.reject(new Error('Contraseña inválida. No se ha enviado.'));
+      clearBridgeSession();
       return originalFetch(backendUrl(url), { ...options, method, headers, credentials: 'omit', mode: 'cors', redirect: 'error', referrerPolicy: 'no-referrer' })
         .then(response => {
           if (response.ok) {
             const ticket = response.headers.get('X-Sheily-Bridge-Session') || '';
-            if (!/^[A-Za-z0-9_-]{43}$/.test(ticket)) throw new Error('La pasarela no entregó una sesión válida.');
+            if (!TICKET_RE.test(ticket)) throw new Error('La pasarela no entregó una sesión válida.');
             bridgeSession = ticket;
+            writeStoredTicket(ticket);
           }
           return response;
         });
     }
     if (url.pathname === '/api/auth/session' && method === 'DELETE') {
       if (bridgeSession) headers.set('X-Sheily-Bridge-Session', bridgeSession);
-      bridgeSession = '';
+      clearBridgeSession();
     } else if (bridgeSession && (isApi(url.pathname) || url.pathname === '/health' || url.pathname === '/ready') && !login) {
       headers.set('X-Sheily-Bridge-Session', bridgeSession);
     }
-    return originalFetch(backendUrl(url), { ...options, method, headers, credentials: 'omit', mode: 'cors', redirect: 'error', referrerPolicy: 'no-referrer' });
+    return originalFetch(backendUrl(url), { ...options, method, headers, credentials: 'omit', mode: 'cors', redirect: 'error', referrerPolicy: 'no-referrer' })
+      .then(rememberUnauthorized);
   }
   root.fetch = guardedFetch;
 
@@ -131,10 +167,12 @@
     }
     close() { this._closed = true; this.readyState = 2; this._abort.abort(); }
   }
+  let passwordlessWeb = false;
   root.EventSource = AuthorizedEventSource;
   root.SheilyPagesTransport = Object.freeze({
     backendOrigin: API_ORIGIN,
-    isAuthenticated: () => Boolean(bridgeSession),
+    isAuthenticated: () => Boolean(bridgeSession) || passwordlessWeb,
+    passwordless: () => passwordlessWeb,
   });
 
   if (root.document) root.document.addEventListener('DOMContentLoaded', async () => {
@@ -143,10 +181,17 @@
     try {
       const response = await guardedFetch('/api/auth/status', { signal: AbortSignal.timeout(7000) });
       if (response.ok) {
+        let body = {};
+        try { body = await response.clone().json(); } catch { body = {}; }
+        passwordlessWeb = body.web_password_required === false;
         status.querySelector('strong').textContent = 'Consola remota accesible';
         status.classList.add('is-live');
         const paragraph = status.querySelector('p');
-        if (paragraph) paragraph.textContent = 'La conexión HTTPS responde. Introduce tu contraseña para acceder al chat, Custodia Privada, aprendizaje y administración autorizada. Las claves y sesiones privadas permanecen en memoria del puente y no se guardan en GitHub Pages; cada operación conserva sus permisos y confirmaciones del servidor.';
+        if (paragraph) {
+          paragraph.textContent = passwordlessWeb
+            ? 'La conexión HTTPS responde. El acceso web no pide contraseña: Tailscale y la pasarela autentican la consola.'
+            : 'La conexión HTTPS responde. Introduce tu contraseña para acceder al chat, Custodia Privada, aprendizaje y administración autorizada.';
+        }
       }
     } catch { /* Keep the accurate disconnected banner. */ }
   });

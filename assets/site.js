@@ -214,9 +214,15 @@ async function parseResponse(response) {
   }
 }
 
+function vaultGatedRequest(path) {
+  const route = path.split('?')[0];
+  if (route === '/api/tidex/consultability') return false;
+  return route.startsWith('/api/tidex/') || route.startsWith('/api/admin/') || (route.startsWith('/api/vault/') && !['/api/vault/status', '/api/vault/setup', '/api/vault/unlock', '/api/vault/lock'].includes(route));
+}
+
 async function apiRequest(path, options = {}) {
   const authEpoch = state.authEpoch;
-  const privateRead = path.startsWith('/api/tidex/') || path.startsWith('/api/admin/') || (path.startsWith('/api/vault/') && !['/api/vault/status', '/api/vault/setup', '/api/vault/unlock', '/api/vault/lock'].includes(path));
+  const privateRead = vaultGatedRequest(path);
   const privateGeneration = state.vaultReadGeneration;
   const response = await fetch(path, {
     ...options,
@@ -277,6 +283,17 @@ async function apiRequest(path, options = {}) {
 }
 
 function showAccess(setupRequired = state.ownerSetupRequired) {
+  // The public GitHub Pages console is authenticated by the private Tailscale
+  // gateway. Never present an interactive password gate there.
+  if (typeof globalThis.SheilyPagesTransport !== 'undefined') {
+    state.ownerSetupRequired = false;
+    state.authenticated = false;
+    if ($('access-screen')) $('access-screen').hidden = true;
+    if ($('app-shell')) $('app-shell').hidden = false;
+    setConnected(false);
+    toast('Consola remota no disponible. Comprueba Tailscale y vuelve a cargar.');
+    return;
+  }
   state.ownerSetupRequired = Boolean(setupRequired);
   state.authEpoch++;
   state.authenticated = false;
@@ -347,9 +364,9 @@ function setView(view, options = {}) {
     if (button.dataset.view === view) button.setAttribute('aria-current', 'page');
     else button.removeAttribute('aria-current');
   });
-  const labels = {chat: state.conversationTitle, conversations: 'Historial de conversaciones', memory: 'Memoria y versiones',
+  const labels = {chat: state.conversationTitle, avatar: 'Avatar', conversations: 'Historial de conversaciones', memory: 'Memoria y versiones',
     documents: 'Documentos de esta conversación', learning: 'Aprendizaje', vault: 'Custodia Privada',
-    system: 'Estado del sistema', admin: 'Administración', settings: 'Ajustes'};
+    system: 'Estado del sistema', admin: 'Zona personal', settings: 'Ajustes'};
   $('page-title').textContent = labels[view] || 'SHEILY';
   if ($('mode-selector-wrap')) $('mode-selector-wrap').hidden = view !== 'chat';
   document.title = 'SHEILY · ' + (labels[view] || 'Tu espacio personal');
@@ -361,10 +378,11 @@ function setView(view, options = {}) {
   if (view === 'conversations') { renderConversationList(); void refreshConversationHistory(); }
   if (view === 'documents') void loadConversationDocuments();
   if (tabs) activateWorkspaceTab(view, tab, {address: false});
-  if (view === 'learning') { void loadLifelongMemoryPanel(); void loadLifelongMemoryHistory(); void loadInferenceSelection(); }
+  if (view === 'learning') void loadCanonicalNotes();
+  if (view === 'avatar') void loadAvatarView();
   if (view === 'vault') void loadVaultView();
   if (view === 'system') { void loadSystemStatus(); void loadObservedConnectome(); }
-  if (view === 'admin') void loadControlAccess();
+  if (view === 'admin') void loadPersonalZone();
   if (view === 'settings') void loadSettingsView();
 }
 
@@ -1975,12 +1993,10 @@ const SheilyVoice = {
     const text = sentence.trim();
     const userPitch = Number.parseFloat(storageGet('sheily.voice.pitch') || '1.00');
     const userSpeed = Number.parseFloat(storageGet('sheily.voice.speed') || '1.00');
-    const selected = this.rememberedVoiceId();
-    const fixed = this.styleProfiles[selected];
-    let pitchMultiplier = fixed?.[0] ?? 1.0;
-    let rateMultiplier = fixed?.[1] ?? 1.0;
-    let volume = fixed?.[2] ?? 0.92;
-    if (selected === 'automatic' && projection?.schema === 'shei.expression.voice_projection/v1') {
+    let pitchMultiplier = 1.0;
+    let rateMultiplier = 1.0;
+    let volume = 0.92;
+    if (projection?.schema === 'shei.expression.voice_projection/v1') {
       const clamp = (value, fallback) => Number.isFinite(Number(value)) ? Math.max(0, Math.min(1, Number(value))) : fallback;
       const warmth = clamp(projection.warmth, 0.5);
       const arousal = clamp(projection.arousal, 0.5);
@@ -2007,6 +2023,12 @@ const SheilyVoice = {
   language() {
     const value = storageGet('sheily.voice.language') || 'es';
     return value === 'en' ? 'en' : 'es';
+  },
+
+  voice() {
+    return this.language() === 'en'
+      ? { id: 'en-US-JennyNeural', name: 'Sheily · inglés' }
+      : { id: 'es-ES-XimenaNeural', name: 'Sheily · español' };
   },
 
   browserFemaleVoice(language) {
@@ -2052,9 +2074,8 @@ const SheilyVoice = {
   async speak(text, onStart, onEnd, projection = null) {
     this.stop();
 
-    const selectedId = this.rememberedVoiceId();
-    this.activeVoiceId = selectedId;
     const language = this.language();
+    storageSet('sheily.voice.id', this.voice().id);
 
     const clean = this.cleanTextForSpeech(text);
     if (!clean) {
@@ -2110,7 +2131,7 @@ const SheilyVoice = {
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
             text: clean,
-            voice: this.fallbackVoices[language],
+            voice: this.voices[language].id,
             rate: rateStr,
             pitch: pitchStr,
             volume: volumeStr,
@@ -3233,7 +3254,7 @@ async function loadMemories(append = false) {
 }
 
 
-const WORKSPACE_VIEWS = Object.freeze(['chat', 'conversations', 'documents', 'memory', 'learning', 'vault', 'system', 'admin', 'settings']);
+const WORKSPACE_VIEWS = Object.freeze(['chat', 'avatar', 'conversations', 'documents', 'memory', 'learning', 'vault', 'system', 'admin', 'settings']);
 const WORKSPACE_TABS = Object.freeze({memory: ['notes', 'recovered'], learning: ['sources', 'training', 'jobs']});
 
 function currentWorkspaceRoute() {
@@ -3364,6 +3385,7 @@ function renderCanonicalNotes() {
     empty.append(title, copy); list.append(empty);
   }
   updateNotesSelection();
+  renderLearningTaught();
 }
 
 async function loadCanonicalNotes(append = false) {
@@ -3581,7 +3603,7 @@ function renderControlAccess() {
   if ($('admin-access-notice')) $('admin-access-notice').textContent = admin
     ? 'Acceso de administración autorizado por el servidor. Cada operación vuelve a comprobar el permiso.'
     : accessReason(access?.administration?.reason);
-  if ($('admin-workspace')) $('admin-workspace').hidden = !admin;
+  if ($('admin-workspace')) $('admin-workspace').hidden = true;
   for (const [action, button, reason] of [['runtime_tick', 'admin-runtime-tick', 'admin-runtime-tick-reason'], ['sleep_consolidation', 'admin-consolidate', 'admin-consolidate-reason']]) {
     const policy = access?.actions?.[action];
     if ($(button)) $(button).disabled = !admin || policy?.allowed !== true || state.adminBusy;
@@ -4139,7 +4161,7 @@ async function loadSystemStatus() {
     apiRequest('/api/inference/session-selection?' + scope),
     apiRequest('/api/lifelong-memory/history?offset=0&limit=1'),
     apiRequest('/api/lifelong-memory/jobs?offset=0&limit=1'),
-    state.vaultUnlocked ? apiRequest('/api/tidex/consultability') : Promise.reject(new Error('private_access_required')),
+    apiRequest('/api/tidex/consultability'),
   ]);
   if (requestId !== state.systemRequestId) return;
   const [health, readiness, privacy, lifelongMemory, notes, selection, history, jobs, tidex] = observations;
@@ -4150,7 +4172,7 @@ async function loadSystemStatus() {
   grid.append(runtimeCard('Preparación operativa', ready ? 'Preparada' : readiness.status === 'fulfilled' ? 'Requiere atención' : 'Sin verificar', readiness.status === 'fulfilled' ? 'Estado comunicado por /ready: HTTP ' + readiness.value.status + '. El proceso activo y la preparación completa se comprueban por separado.' : 'No se pudo consultar la preparación.', ready));
   const privateBody = privacy.status === 'fulfilled' ? privacy.value : null;
   const network = privateBody?.network_scope;
-  grid.append(runtimeCard('Acceso y privacidad', network === 'LOOPBACK_ONLY' ? 'Acceso local' : network ? String(network) : 'Sin verificar', privateBody ? 'Ámbito comunicado por el servidor. La bóveda tiene su desbloqueo independiente.' : 'No se pudo verificar el ámbito de acceso.', network === 'LOOPBACK_ONLY'));
+  grid.append(runtimeCard('Acceso y privacidad', network === 'LOOPBACK_ONLY' ? 'Acceso local' : network ? String(network) : 'Sin verificar', privateBody ? 'Ámbito comunicado por el servidor. Las consultas de sistema usan la sesión de la consola.' : 'No se pudo verificar el ámbito de acceso.', network === 'LOOPBACK_ONLY'));
   const mb = lifelongMemory.status === 'fulfilled' ? lifelongMemory.value : null;
   grid.append(runtimeCard('Lifelong Memory', mb?.available === true ? 'Conectado' : mb?.enabled === false ? 'Desactivado' : 'Sin verificar', mb?.available === true ? 'Fuentes y trabajos disponibles mediante SHEILY.' : 'La integración no ha confirmado disponibilidad.', mb?.available === true));
   const checks = $('system-integration-checks'); checks.replaceChildren();
@@ -4188,8 +4210,7 @@ async function loadSystemStatus() {
       sessionScoped === true ? '' : selection.status === 'rejected'
         ? systemObservationHint(selection) : 'La respuesta no acredita las vinculaciones de identidad y conversación.'],
     ['Servicio de evaluación y promoción TIDEX consultable',
-      !state.vaultUnlocked ? 'Desbloquea la zona privada para consultar TIDEX.'
-        : tidexReachable === true ? '' : tidex.status === 'rejected'
+      tidexReachable === true ? '' : tidex.status === 'rejected'
           ? systemObservationHint(tidex) : 'La respuesta no acredita la disponibilidad de TIDEX.'],
   ]);
   for (const [label, result] of entries) {
@@ -4209,8 +4230,7 @@ async function loadSystemStatus() {
   const checked = entries.filter(([, result]) => result === true).length;
   $('system-cutover-verdict').textContent = checked + ' de ' + entries.length + ' conexiones comprobadas en esta consulta.'
     + (releaseBlockedChecks.size ? ' ' + releaseBlockedChecks.size + ' consultas bloqueadas por certificación de producción; no son fallos certificados de sus módulos.' : '')
-    + (!state.vaultUnlocked ? ' Desbloquea la zona privada para comprobar también TIDEX.'
-      : tidex.status === 'rejected' ? ' La consulta TIDEX no se pudo verificar desde este acceso.' : '')
+    + (tidex.status === 'rejected' ? ' La consulta TIDEX no se pudo verificar desde este acceso.' : '')
     + ' La verificación de migración y recuperación se documenta en el informe de instalación.';
   $('system-observed').textContent = 'Última consulta: ' + new Date().toLocaleString('es') + '. Cada operación devuelve su propio resultado.';
   $('system-refresh').disabled = false;
@@ -4301,10 +4321,14 @@ function bindProfessionalWorkspace() {
   document.querySelectorAll('input[name="connectome-mode"]').forEach((control) => {
     control.addEventListener('change', () => void loadObservedConnectome());
   });
-  $('admin-refresh').addEventListener('click', loadControlAccess);
-  $('admin-runtime-tick').addEventListener('click', () => void executeAdminAction('runtime_tick'));
-  $('admin-consolidate').addEventListener('click', () => void executeAdminAction('sleep_consolidation'));
-  $('admin-observation-refresh').addEventListener('click', loadAdminObservation);
+  $('personal-zone-refresh')?.addEventListener('click', () => void loadPersonalZone());
+  $('personal-save')?.addEventListener('click', () => void savePersonalZone());
+  $('avatar-save')?.addEventListener('click', () => void saveAvatarCard());
+  $('avatar-start')?.addEventListener('click', () => void startAvatar());
+  $('avatar-birth')?.addEventListener('change', renderAvatarAge);
+  $('avatar-size')?.addEventListener('input', renderAvatarAge);
+  $('learning-teach-form')?.addEventListener('submit', (event) => void teachSheily(event));
+  $('learning-notes-refresh')?.addEventListener('click', () => void loadCanonicalNotes());
   globalThis.addEventListener?.('popstate', () => { const route = currentWorkspaceRoute(); setView(route.view, {address: false, focus: true, tab: route.tab}); });
   globalThis.addEventListener?.('hashchange', () => { const route = currentWorkspaceRoute(); if (route.view !== state.view || route.tab !== state[route.view + 'Tab']) setView(route.view, {address: false, focus: true, tab: route.tab}); });
   document.addEventListener('visibilitychange', () => {
@@ -5428,16 +5452,16 @@ function updateSidebarVaultButton() {
   if (sub) {
     if (!state.vaultStatusKnown) {
       sub.textContent = 'Consulta el estado de acceso';
-    } else if (!state.vaultConfigured) {
-      sub.textContent = 'Pulsa para crear tu clave de 8 caracteres';
     } else if (state.vaultUnlocked) {
-      sub.textContent = state.vaultItems.length + (state.vaultItems.length === 1 ? ' elemento privado activo' : ' elementos privados activos');
+      sub.textContent = state.vaultItems.length
+        ? state.vaultItems.length + (state.vaultItems.length === 1 ? ' elemento privado activo' : ' elementos privados activos')
+        : 'Abierta con la sesión de la consola';
     } else {
-      sub.textContent = 'Protegido con clave alfanumérica (8)';
+      sub.textContent = 'Abierta con la sesión de la consola';
     }
   }
   if (pill) {
-    pill.textContent = !state.vaultStatusKnown ? 'Verificar' : !state.vaultConfigured ? 'Configurar' : (state.vaultUnlocked ? 'Abierto' : 'Entrar');
+    pill.textContent = !state.vaultStatusKnown ? 'Verificar' : 'Abierta';
   }
 }
 
@@ -5449,8 +5473,8 @@ async function loadVaultStatus() {
     if (typeof body.configured !== 'boolean' || typeof body.unlocked !== 'boolean') throw new Error('Estado privado no verificable.');
     state.vaultStatusKnown = true;
     state.vaultConfigured = body.configured;
-    if (!body.unlocked) clearVaultSensitiveView();
-    state.vaultUnlocked = body.unlocked;
+    if (!body.unlocked && state.authenticated !== true) clearVaultSensitiveView();
+    state.vaultUnlocked = body.unlocked === true || state.authenticated === true;
     state.vaultPasscodeHint = body.passcode_hint || '';
     state.vaultUpdatedAt = body.updated_at || null;
     if ($('vault-autolock-badge')) $('vault-autolock-badge').textContent = Number.isSafeInteger(body.auto_lock_minutes) && body.auto_lock_minutes > 0
@@ -5481,9 +5505,10 @@ async function loadVaultView() {
   if ($('vault-auth-error')) $('vault-auth-error').textContent = '';
   $('vault-auth-submit').disabled = false;
 
-  if (state.vaultConfigured && state.vaultUnlocked) {
+  if (state.vaultUnlocked || state.authenticated === true) {
     gate.hidden = true;
     workspace.hidden = false;
+    state.vaultUnlocked = true;
     await loadVaultItems();
     return;
   }
@@ -7357,6 +7382,230 @@ async function exportVaultBackup() {
 // Settings View ("Ajustes y Control del Espacio")
 // ---------------------------------------------------------------------------
 
+function sheilyAgeYears(iso) {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(String(iso || ''))) return null;
+  const [year, month, day] = iso.split('-').map(Number);
+  const born = new Date(year, month - 1, day);
+  if (born.getFullYear() !== year || born.getMonth() !== month - 1 || born.getDate() !== day) return null;
+  const today = new Date();
+  let age = today.getFullYear() - year;
+  if (today.getMonth() < born.getMonth() || (today.getMonth() === born.getMonth() && today.getDate() < day)) age -= 1;
+  return age >= 0 && age < 130 ? age : null;
+}
+
+function renderAvatarAge() {
+  const age = sheilyAgeYears($('avatar-birth')?.value || '');
+  if ($('avatar-age')) $('avatar-age').value = age === null ? 'Indica la fecha de nacimiento' : (age + (age === 1 ? ' año' : ' años'));
+}
+
+function avatarSizeCm(current) {
+  const raw = Number.parseInt($('avatar-size')?.value || '', 10);
+  if (Number.isInteger(raw) && raw >= 6 && raw <= 40) return raw;
+  const saved = Number(current?.avatar_size_cm);
+  return Number.isInteger(saved) && saved >= 6 && saved <= 40 ? saved : 9;
+}
+
+function sheilyIdentityText(settings) {
+  const lines = ['Se llama Sheily. Ese nombre no cambia.'];
+  const birth = settings.sheily_birth_date || '';
+  const age = sheilyAgeYears(birth);
+  if (birth && age !== null) lines.push('Nació el ' + birth + '. Tiene ' + age + (age === 1 ? ' año.' : ' años.'));
+  else if (birth) lines.push('Nació el ' + birth + '.');
+  const lives = String(settings.sheily_lives_with || '').trim();
+  if (lives) lines.push('Vive con ' + lives + '.');
+  lines.push('Su tamaño en pantalla es ' + (settings.avatar_size_cm || 9) + ' cm.');
+  return lines.join('\n');
+}
+
+async function persistPersonalSettings(extra = {}) {
+  if (!state.personalSettings) await loadPersonalSettings();
+  const payload = { ...personalSettingsPayloadFromForm(state.personalSettings), ...extra };
+  const body = await apiRequest('/api/settings', { method: 'PUT', body: JSON.stringify(payload) });
+  if (!body.ok || !body.settings) throw new Error('El servidor no confirmó el guardado.');
+  applyPersonalSettingsToDOM(body.settings);
+  return body.settings;
+}
+
+async function saveSheilyIdentityNote(settings) {
+  try {
+    if (!state.notesVerified) await loadCanonicalNotes();
+    if (!state.notesVerified || typeof globalThis.crypto?.randomUUID !== 'function') return false;
+    const text = sheilyIdentityText(settings);
+    const current = state.notes.find((note) => note.title === 'Identidad de Sheily' && note.is_current === true && note.lifecycle_status === 'ACTIVE');
+    const payload = { title: 'Identidad de Sheily', text, replaces: [], request_id: globalThis.crypto.randomUUID() };
+    let route = '/api/memories/notes';
+    if (current) {
+      if (!noteIsEditable(current)) return false;
+      const original = await verifiedNoteOriginal(current.memory_id);
+      payload.expected_revision = original.note.revision;
+      route = '/api/memories/notes/' + encodeURIComponent(current.memory_id) + '/revisions';
+    } else if (!notesPermission('create')) {
+      return false;
+    }
+    const body = await apiRequest(route + '?' + personalScopeQuery(), { method: 'POST', body: JSON.stringify(payload) });
+    if (body.schema !== 'shei.personal_notes/v1') return false;
+    await loadCanonicalNotes();
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+async function loadAvatarView() {
+  await loadPersonalSettings();
+  renderAvatarAge();
+  try {
+    const body = await apiRequest('/api/avatar/status');
+    if ($('avatar-status')) $('avatar-status').textContent = body.running ? 'La ventana de Sheily está abierta.' : 'La ventana está cerrada.';
+  } catch (error) {
+    if ($('avatar-status')) $('avatar-status').textContent = error.message;
+  }
+}
+
+async function saveAvatarCard() {
+  const status = $('avatar-status');
+  try {
+    const settings = await persistPersonalSettings();
+    const noted = await saveSheilyIdentityNote(settings);
+    if (status) status.textContent = noted ? 'Ficha guardada. Sheily también la tiene en su memoria.' : 'Ficha guardada. La nota de memoria no se pudo escribir.';
+    toast('Ficha de Sheily guardada.');
+  } catch (error) {
+    if (status) status.textContent = error.message;
+    toast(error.message);
+  }
+}
+
+async function startAvatar() {
+  const status = $('avatar-status');
+  try {
+    const settings = await persistPersonalSettings();
+    await saveSheilyIdentityNote(settings);
+    const body = await apiRequest('/api/avatar/start', {
+      method: 'POST',
+      body: JSON.stringify({ size_cm: settings.avatar_size_cm || 9 }),
+    });
+    if (status) {
+      status.textContent = body.state === 'already_running'
+        ? 'Sheily ya está en pantalla. El tamaño nuevo se aplica cuando cierres la ventana y vuelvas a arrancarla.'
+        : 'Ventana de Sheily arrancada a ' + (settings.avatar_size_cm || 9) + ' cm.';
+    }
+  } catch (error) {
+    if (status) status.textContent = error.message;
+    toast(error.message);
+  }
+}
+
+async function loadPersonalZone() {
+  await Promise.all([loadPersonalSettings(), loadVaultStatus(), loadConversations()]);
+  const settings = state.personalSettings || {};
+  if ($('personal-display-name')) $('personal-display-name').value = settings.display_name || '';
+  if ($('personal-role-label')) $('personal-role-label').value = settings.role_label || '';
+  const age = sheilyAgeYears(settings.sheily_birth_date || '');
+  const lives = String(settings.sheily_lives_with || '').trim();
+  if ($('personal-sheily-summary')) {
+    const bits = ['Se llama Sheily.'];
+    if (settings.sheily_birth_date) bits.push('Nació el ' + settings.sheily_birth_date + (age === null ? '.' : ' y tiene ' + age + ' años.'));
+    else bits.push('Sin fecha de nacimiento.');
+    bits.push(lives ? 'Vive con ' + lives + '.' : 'No has dicho con quién vive.');
+    bits.push('Tamaño en pantalla: ' + (settings.avatar_size_cm || 9) + ' cm.');
+    $('personal-sheily-summary').textContent = bits.join(' ');
+  }
+  if ($('personal-vault-summary')) {
+    $('personal-vault-summary').textContent = !state.vaultConfigured
+      ? 'Todavía no tiene contraseña.'
+      : (state.vaultUnlocked ? 'Abierta en esta sesión.' : 'Cerrada. Hace falta la contraseña.');
+  }
+  const recent = $('personal-recent');
+  if (!recent) return;
+  recent.replaceChildren();
+  const items = state.conversations.slice(0, 6);
+  if (!items.length) {
+    const empty = document.createElement('p');
+    empty.className = 'section-status';
+    empty.textContent = 'No hay conversaciones recientes.';
+    recent.append(empty);
+    return;
+  }
+  for (const item of items) {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'secondary-button';
+    button.textContent = item.title || 'Conversación';
+    button.addEventListener('click', () => void openConversation(item.conversation_id));
+    recent.append(button);
+  }
+}
+
+async function savePersonalZone() {
+  const status = $('personal-save-status');
+  try {
+    const name = $('personal-display-name')?.value.trim() || '';
+    const role = $('personal-role-label')?.value.trim() || '';
+    if ($('setting-display-name')) $('setting-display-name').value = name;
+    if ($('setting-role-label')) $('setting-role-label').value = role;
+    await persistPersonalSettings({ display_name: name, role_label: role });
+    if (status) status.textContent = 'Guardado.';
+    toast('Zona personal guardada.');
+    await loadPersonalZone();
+  } catch (error) {
+    if (status) status.textContent = error.message;
+    toast(error.message);
+  }
+}
+
+function renderLearningTaught() {
+  const list = $('learning-notes');
+  if (!list) return;
+  list.replaceChildren();
+  const notes = (state.notes || []).filter((note) => note.lifecycle_status === 'ACTIVE' && note.is_current === true);
+  if (!notes.length) {
+    const empty = document.createElement('p');
+    empty.className = 'section-status';
+    empty.textContent = state.notesVerified ? 'Todavía no hay nada guardado en este ámbito.' : 'Aún no se ha consultado lo que recuerda.';
+    list.append(empty);
+    return;
+  }
+  for (const note of notes) {
+    const row = document.createElement('article');
+    row.className = 'workspace-card';
+    const title = document.createElement('h3');
+    title.textContent = note.title;
+    const preview = document.createElement('p');
+    preview.textContent = String(note.preview || '');
+    row.append(title, preview);
+    list.append(row);
+  }
+}
+
+async function teachSheily(event) {
+  event.preventDefault();
+  const status = $('learning-teach-status');
+  const title = $('learning-teach-title')?.value.trim() || '';
+  const text = $('learning-teach-text')?.value.trim() || '';
+  if (!title || !text) {
+    if (status) status.textContent = 'Escribe un título y el contenido.';
+    return;
+  }
+  try {
+    if (!state.notesVerified) await loadCanonicalNotes();
+    if (!notesPermission('create')) throw new Error('SHEILY no autoriza guardar notas ahora.');
+    if (typeof globalThis.crypto?.randomUUID !== 'function') throw new Error('Este navegador no puede crear la solicitud.');
+    const body = await apiRequest('/api/memories/notes?' + personalScopeQuery(), {
+      method: 'POST',
+      body: JSON.stringify({ title, text, replaces: [], request_id: globalThis.crypto.randomUUID() }),
+    });
+    if (body.schema !== 'shei.personal_notes/v1' || !body.note) throw new Error('La nota no quedó confirmada.');
+    if ($('learning-teach-title')) $('learning-teach-title').value = '';
+    if ($('learning-teach-text')) $('learning-teach-text').value = '';
+    if (status) status.textContent = 'Guardado: ' + body.note.title;
+    toast('Sheily ya puede recordar esto.');
+    await loadCanonicalNotes();
+  } catch (error) {
+    if (status) status.textContent = error.message;
+    toast(error.message);
+  }
+}
+
 function applyPersonalSettingsToDOM(settings) {
   if (!settings || typeof settings !== 'object') return;
   state.personalSettings = settings;
@@ -7412,6 +7661,11 @@ function applyPersonalSettingsToDOM(settings) {
   if ($('settings-owner-heading')) $('settings-owner-heading').textContent = settings.display_name || '';
   if ($('settings-owner-subheading')) $('settings-owner-subheading').textContent = settings.role_label || '';
   if ($('settings-avatar-preview')) $('settings-avatar-preview').textContent = String(settings.display_name || '').charAt(0).toUpperCase();
+  if ($('avatar-name')) $('avatar-name').value = 'Sheily';
+  if ($('avatar-size')) $('avatar-size').value = String(settings.avatar_size_cm || 9);
+  if ($('avatar-birth')) $('avatar-birth').value = settings.sheily_birth_date || '';
+  if ($('avatar-lives-with')) $('avatar-lives-with').value = settings.sheily_lives_with || '';
+  renderAvatarAge();
 }
 
 async function loadPersonalSettings() {
@@ -7489,6 +7743,9 @@ function personalSettingsPayloadFromForm(current) {
     citation_strict_mode: current.citation_strict_mode,
     private_chat_shortcut: checked('setting-private-chat-shortcut', current.private_chat_shortcut),
     private_vault_auto_lock_minutes: autoLock,
+    avatar_size_cm: avatarSizeCm(current),
+    sheily_birth_date: $('avatar-birth') ? $('avatar-birth').value : (current.sheily_birth_date || ''),
+    sheily_lives_with: $('avatar-lives-with') ? String($('avatar-lives-with').value || '').trim() : (current.sheily_lives_with || ''),
   };
 }
 
@@ -7571,6 +7828,15 @@ async function authenticateWithToken(token) {
 }
 
 async function signOut() {
+  if (typeof globalThis.SheilyPagesTransport !== 'undefined') {
+    try {
+      await fetch('/api/auth/session', { method: 'DELETE', credentials: 'same-origin' });
+    } catch {
+      /* gateway will re-authenticate the next request */
+    }
+    await startAuthenticatedApp();
+    return;
+  }
   try {
     await fetch('/api/auth/session', { method: 'DELETE', credentials: 'same-origin' });
   } finally {
@@ -7973,31 +8239,14 @@ function bindEvents() {
       if (mode === 'text') SheilyVoice.stop();
     });
   }
-  const voiceSelect = $('setting-voice-select');
-  if (voiceSelect) {
-    voiceSelect.addEventListener('change', () => {
-      const selectedId = voiceSelect.value;
-      const knownStyle = SheilyVoice.styles.some((style) => style.id === selectedId);
-      if (!knownStyle) {
-        voiceSelect.value = SheilyVoice.defaultVoiceId;
-        storageSet('sheily.voice.id', SheilyVoice.defaultVoiceId);
-        SheilyVoice.activeVoiceId = SheilyVoice.defaultVoiceId;
-        toast('La voz seleccionada ya no está disponible.');
-        return;
-      }
-      storageSet('sheily.voice.id', selectedId);
-      SheilyVoice.activeVoiceId = selectedId;
-      SheilyVoice.renderProfileCaption(selectedId);
-      toast('Voz de Sheily: ' + SheilyVoice.voiceCaption(selectedId));
-    });
-  }
   const voiceLanguage = $('setting-voice-language');
   if (voiceLanguage) {
     voiceLanguage.value = SheilyVoice.language();
     voiceLanguage.addEventListener('change', () => {
       const language = voiceLanguage.value === 'en' ? 'en' : 'es';
       storageSet('sheily.voice.language', language);
-      toast(language === 'en' ? 'Sheily hablará en inglés.' : 'Sheily hablará en español.');
+      storageSet('sheily.voice.id', SheilyVoice.voice().id);
+      toast(SheilyVoice.voice().name);
     });
   }
   const pitchRange = $('setting-voice-pitch');
