@@ -1,0 +1,116 @@
+metadata:
+  generated: "2026-11-29"
+  source_spec: "User request and workspace audit"
+  target_plan: ".github/modernize/sheily-consolidation/plan.md"
+
+summary:
+  total_requirements: 14
+  covered_requirements: 14
+  missing_requirements: 0
+  coverage_percentage: 100.0
+
+requirements:
+  - req_id: REQ-001
+    req_description: "Complete source and legacy inventory without assumptions"
+    priority: P1
+    plan_mapping:
+      items:
+        - item_id: "1.1"
+        - item_id: "1.2"
+  - req_id: REQ-002
+    req_description: "Preserve data and authority until provenance is proven"
+    priority: P1
+    plan_mapping:
+      items:
+        - item_id: "1.1"
+        - item_id: "2.1"
+        - item_id: "2.2"
+  - req_id: REQ-003
+    req_description: "Complete canonical storage cutover"
+    priority: P1
+    plan_mapping:
+      items:
+        - item_id: "2.2"
+        - item_id: "6.1"
+  - req_id: REQ-004
+    req_description: "Certify backup and restore"
+    priority: P1
+    plan_mapping:
+      items:
+        - item_id: "2.1"
+  - req_id: REQ-005
+    req_description: "Reconcile toolchains, paths and runtime authorities"
+    priority: P1
+    plan_mapping:
+      items:
+        - item_id: "2.3"
+  - req_id: REQ-006
+    req_description: "Reconcile and certify Cognitiva candidate"
+    priority: P1
+    plan_mapping:
+      items:
+        - item_id: "3.1"
+  - req_id: REQ-007
+    req_description: "Certify INICIO HTTP and bridge"
+    priority: P1
+    plan_mapping:
+      items:
+        - item_id: "3.2"
+  - req_id: REQ-008
+    req_description: "Certify GLOBUS runtime and recovery"
+    priority: P1
+    plan_mapping:
+      items:
+        - item_id: "3.3"
+  - req_id: REQ-009
+    req_description: "Certify Android, TIDEX and Lifelong Memory integration"
+    priority: P2
+    plan_mapping:
+      items:
+        - item_id: "4.1"
+        - item_id: "4.2"
+  - req_id: REQ-010
+    req_description: "Maintain an aggregate health matrix"
+    priority: P1
+    plan_mapping:
+      items:
+        - item_id: "1.2"
+        - item_id: "4.3"
+  - req_id: REQ-011
+    req_description: "Prevent stale/current documentation drift"
+    priority: P3
+    plan_mapping:
+      items:
+        - item_id: "5.1"
+        - item_id: "6.2"
+  - req_id: REQ-012
+    req_description: "Reduce duplicate auditor, plugin and research authorities"
+    priority: P3
+    plan_mapping:
+      items:
+        - item_id: "5.2"
+        - item_id: "5.3"
+  - req_id: REQ-013
+    req_description: "Preserve immutable release and rollback properties"
+    priority: P1
+    plan_mapping:
+      items:
+        - item_id: "2.3"
+        - item_id: "3.1"
+  - req_id: REQ-014
+    req_description: "Produce append-only audit evidence and exit criteria"
+    priority: P1
+    plan_mapping:
+      items:
+        - item_id: "4.3"
+        - item_id: "6.2"
+        - item_id: "6.3"
+
+missing_requirements: []
+orphan_plan_items: []
+
+validation:
+  passed: true
+  errors: []
+  warnings:
+    - "Formal constitution and feature spec were absent; requirements were inferred from the user's request and existing workspace contract."

@@ -1,0 +1,104 @@
+metadata:
+  generated: "2026-11-29"
+  source_plan: ".github/modernize/sheily-consolidation/plan.md"
+  target_tasks: ".github/modernize/sheily-consolidation/plan.md#tasks"
+
+summary:
+  total_plan_items: 17
+  covered_plan_items: 17
+  missing_plan_items: 0
+  coverage_percentage: 100.0
+  total_tasks_generated: 24
+  orphan_tasks: 0
+
+phases:
+  - phase_id: Phase-1
+    items:
+      - item_id: "1.1"
+        tasks: [T001, T002]
+      - item_id: "1.2"
+        tasks: [T003, T004]
+  - phase_id: Phase-2
+    items:
+      - item_id: "2.1"
+        tasks: [T005, T006]
+      - item_id: "2.2"
+        tasks: [T007, T008]
+      - item_id: "2.3"
+        tasks: [T009]
+  - phase_id: Phase-3
+    items:
+      - item_id: "3.1"
+        tasks: [T010, T011, T012]
+      - item_id: "3.2"
+        tasks: [T013]
+      - item_id: "3.3"
+        tasks: [T014, T015]
+  - phase_id: Phase-4
+    items:
+      - item_id: "4.1"
+        tasks: [T016]
+      - item_id: "4.2"
+        tasks: [T017]
+      - item_id: "4.3"
+        tasks: [T018]
+  - phase_id: Phase-5
+    items:
+      - item_id: "5.1"
+        tasks: [T019]
+      - item_id: "5.2"
+        tasks: [T020]
+      - item_id: "5.3"
+        tasks: [T021]
+  - phase_id: Phase-6
+    items:
+      - item_id: "6.1"
+        tasks: [T022]
+      - item_id: "6.2"
+        tasks: [T023]
+      - item_id: "6.3"
+        tasks: [T024]
+
+missing_plan_items: []
+orphan_tasks: []
+
+upstream_trace:
+  - plan_item: "1.1"
+    source_requirements: [REQ-001, REQ-002]
+  - plan_item: "1.2"
+    source_requirements: [REQ-001, REQ-010]
+  - plan_item: "2.1"
+    source_requirements: [REQ-002, REQ-004]
+  - plan_item: "2.2"
+    source_requirements: [REQ-002, REQ-003]
+  - plan_item: "2.3"
+    source_requirements: [REQ-005, REQ-013]
+  - plan_item: "3.1"
+    source_requirements: [REQ-006, REQ-013]
+  - plan_item: "3.2"
+    source_requirements: [REQ-007]
+  - plan_item: "3.3"
+    source_requirements: [REQ-008]
+  - plan_item: "4.1"
+    source_requirements: [REQ-009]
+  - plan_item: "4.2"
+    source_requirements: [REQ-009]
+  - plan_item: "4.3"
+    source_requirements: [REQ-010, REQ-014]
+  - plan_item: "5.1"
+    source_requirements: [REQ-011]
+  - plan_item: "5.2"
+    source_requirements: [REQ-012]
+  - plan_item: "5.3"
+    source_requirements: [REQ-012]
+  - plan_item: "6.1"
+    source_requirements: [REQ-003]
+  - plan_item: "6.2"
+    source_requirements: [REQ-011, REQ-014]
+  - plan_item: "6.3"
+    source_requirements: [REQ-001, REQ-002, REQ-003, REQ-004, REQ-005, REQ-006, REQ-007, REQ-008, REQ-009, REQ-010, REQ-011, REQ-012, REQ-013, REQ-014]
+
+validation:
+  passed: true
+  errors: []
+  warnings: []
