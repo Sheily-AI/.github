@@ -21,7 +21,7 @@ Es un proyecto en desarrollo. No hay una versión pública disponible para desca
 
 | Dato | Valor |
 | --- | --- |
-| Repositorios activos en la organización objetivo | 16 (15 de SHEILY y 1 proyecto 3D independiente) |
+| Repositorios activos de SHEILY en GitHub | 15 |
 | Capacidades en el catálogo de SHEILY | 295 |
 | Tipos de memoria | 11 |
 | Módulos en Rust del núcleo | 42 |
@@ -32,7 +32,7 @@ _Recuento hecho sobre el código el 26 de diciembre de 2026. Que una prueba est�
 
 ## Una interfaz web, una sola SHEILY
 
-SHEILY está convergiendo en una única interfaz web para la conversación y la administración, con permisos diferenciados según el usuario. Cognitiva sigue siendo el núcleo que entiende, decide y recuerda.
+La arquitectura de SHEILY contempla una interfaz web para la conversación y la administración, con permisos diferenciados según el usuario. Cognitiva sigue siendo el núcleo que entiende, decide y recuerda.
 
 La interfaz web se está completando y verificando. Esta arquitectura objetivo no implica que todas sus funciones o la integración con los demás sistemas hayan sido certificadas.
 
@@ -47,7 +47,7 @@ La interfaz web se está completando y verificando. Esta arquitectura objetivo n
 
 </div>
 
-Cada componente es un proyecto separado y no todos intervienen en cada conversación. Avatar se conserva como proyecto 3D independiente, fuera del flujo de funcionamiento y despliegue del núcleo.
+Cada componente es un proyecto separado y no todos intervienen en cada conversación.
 
 ### Qué pasa cuando le hablas
 
@@ -199,23 +199,6 @@ Una red pequeña, de unos 52.000 parámetros, que aprende a redactar instruccion
 
 </details>
 
-## Proyecto 3D independiente
-
-<details>
-<summary><b>Avatar</b> · proyecto 3D independiente</summary>
-<br>
-
-Proyecto de androide 3D de cerámica blanca y metal. Se mantiene separado de la arquitectura operativa de SHEILY y no es una dependencia necesaria de su núcleo.
-
-- Doce emociones: alegría, tristeza, enfado, miedo, sorpresa, asco, interés, aburrimiento, vergüenza, orgullo, cansancio y neutra.
-- Doce gestos y una biblioteca de 36 movimientos.
-- Escucha, habla y mueve los labios al ritmo de la voz.
-- Una pizarra holográfica muestra los pasos reales de la tarea en curso.
-
-Funciona en Linux con tarjeta gráfica NVIDIA.
-
-</details>
-
 ## Repositorios
 
 El código es privado, así que aquí se describe cada repositorio sin enlazarlo. Los dos públicos sí llevan enlace.
@@ -224,11 +207,6 @@ El código es privado, así que aquí se describe cada repositorio sin enlazarlo
 
 - **SHEILY-COGNITIVA** · _en uso, en desarrollo activo_<br>
   El cerebro de SHEILY, escrito sobre todo en Rust: conversación, memoria, permisos y registro de cada acción.
-
-### Proyecto 3D independiente
-
-- **SHEILY-AVATAR** · _proyecto independiente_<br>
-  Proyecto 3D separado: voz, gestos, emociones y movimiento; fuera del despliegue del núcleo. Se basa en el proyecto libre Hermes Avatar.
 
 ### Conocimiento y aprendizaje
 
@@ -274,13 +252,13 @@ El código es privado, así que aquí se describe cada repositorio sin enlazarlo
 
 ## Qué falta
 
-- Completar y verificar la interfaz web única, sin depender de aplicaciones de escritorio separadas.
+- Completar y verificar la interfaz web.
 - Verificar de extremo a extremo que SHEILY dirija Colmena desde esa interfaz; la integración sigue en revisión.
 - Una versión pública para descargar. No hay fecha.
 
 ## Proyectos libres en los que se apoya
 
-[Hermes Avatar](https://github.com/Nurulaev/hermes-avatar) para el avatar, [llama.cpp](https://github.com/ggml-org/llama.cpp) y [Ollama](https://github.com/ollama/ollama) para ejecutar los modelos, y [PostgreSQL](https://www.postgresql.org/) para la memoria.
+[llama.cpp](https://github.com/ggml-org/llama.cpp) y [Ollama](https://github.com/ollama/ollama) para ejecutar los modelos, y [PostgreSQL](https://www.postgresql.org/) para la memoria.
 
 ## Seguridad
 
