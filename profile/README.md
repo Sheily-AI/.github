@@ -19,10 +19,12 @@ Organización dedicada a desarrollar componentes de IA auditables. Cada sistema 
 | [SHEILY-DEPLOYMENT-ORCHESTRATOR](https://github.com/Sheily-AI/SHEILY-DEPLOYMENT-ORCHESTRATOR) | Identificación de releases y comprobaciones de despliegue. |
 | [SHEILY-ANDROID](https://github.com/Sheily-AI/SHEILY-ANDROID) | Cliente Android independiente. |
 | [SHEILY-STUDIO](https://github.com/Sheily-AI/SHEILY-STUDIO) | Consola de escritorio y centro de control, basada en OpenCode. |
-| [sheily-avatar](https://github.com/Sheily-AI/sheily-avatar) | Cuerpo 3D de SHEILY: visor, voz, gestos y movimiento. |
+| [SHEILY-AVATAR](https://github.com/Sheily-AI/SHEILY-AVATAR) | Cuerpo 3D de SHEILY: visor, voz, gestos y movimiento. |
 | [SHEILY-COLMENA](https://github.com/Sheily-AI/SHEILY-COLMENA) | Especialistas locales para planificar, producir y revisar avatares 3D. |
+| [SHEILY-COLMENA-CHAT](https://github.com/Sheily-AI/SHEILY-COLMENA-CHAT) | Complemento de chat para Colmena. |
 | [SHEILY-ARCHITECT](https://github.com/Sheily-AI/SHEILY-ARCHITECT) | Prototipo de análisis de código, conexiones y arquitectura. |
-| [NEURAL_PROMPT_ENGINE](https://github.com/Sheily-AI/NEURAL_PROMPT_ENGINE) | Motor en Rust que construye y evalúa prompts con una política entrenable. |
+| [NEURAL-PROMPT-ENGINE](https://github.com/Sheily-AI/NEURAL-PROMPT-ENGINE) | Motor en Rust que construye y evalúa prompts con una política entrenable. |
+| [SHEILY](https://github.com/Sheily-AI/SHEILY) | Coordinación del ecosistema y configuración no secreta. |
 | [PROJECT-AUDITOR](https://github.com/Sheily-AI/PROJECT-AUDITOR) | Auditoría de contratos, repositorios, ejecución y evidencias. |
 
 Algunos repositorios son privados: sus enlaces solo abren con una cuenta que tenga acceso.

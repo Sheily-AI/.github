@@ -15,9 +15,15 @@ Esta carpeta de GitHub mantiene la [portada pública de la organización](profil
 | Evidencia externa | [GLOBUS](https://github.com/Sheily-AI/GLOBUS) | Recuperación y conciliación factual |
 | Memoria | [SHEILY-LIFELONG-MEMORY](https://github.com/Sheily-AI/SHEILY-LIFELONG-MEMORY) | Consolidación y candidatos de entrenamiento |
 | Integración y despliegue | [SHEILY-INICIO-CONNECTOR](https://github.com/Sheily-AI/SHEILY-INICIO-CONNECTOR), [SHEILY-DEPLOYMENT-ORCHESTRATOR](https://github.com/Sheily-AI/SHEILY-DEPLOYMENT-ORCHESTRATOR) | Contratos entre sistemas y releases |
-| Interfaces y auditoría | [SHEILY-ANDROID](https://github.com/Sheily-AI/SHEILY-ANDROID), [PROJECT-AUDITOR](https://github.com/Sheily-AI/PROJECT-AUDITOR) | Cliente Android y evidencia técnica |
+| Interfaces | [SHEILY-STUDIO](https://github.com/Sheily-AI/SHEILY-STUDIO), [SHEILY-ANDROID](https://github.com/Sheily-AI/SHEILY-ANDROID), [SHEILY-AVATAR](https://github.com/Sheily-AI/SHEILY-AVATAR) | Consola de escritorio, cliente Android y cuerpo 3D |
+| Especialistas locales | [SHEILY-COLMENA](https://github.com/Sheily-AI/SHEILY-COLMENA), [SHEILY-COLMENA-CHAT](https://github.com/Sheily-AI/SHEILY-COLMENA-CHAT) | Producción y revisión de avatares, y complemento de chat |
+| Arquitectura y auditoría | [SHEILY-ARCHITECT](https://github.com/Sheily-AI/SHEILY-ARCHITECT), [PROJECT-AUDITOR](https://github.com/Sheily-AI/PROJECT-AUDITOR) | Análisis de código y evidencia técnica |
+| Investigación | [NEURAL-PROMPT-ENGINE](https://github.com/Sheily-AI/NEURAL-PROMPT-ENGINE) | Construcción y evaluación de prompts |
+| Coordinación | [SHEILY](https://github.com/Sheily-AI/SHEILY) | Inventario del ecosistema y configuración no secreta |
 
-Los enlaces anteriores corresponden a los nueve repositorios funcionales accesibles en la consulta del inventario. Algunos requieren permiso porque son privados.
+Los repositorios de esta tabla son privados: sus enlaces solo abren con una cuenta que tenga acceso.
+
+Los nombres van en mayúsculas y con guiones. Los componentes de SHEILY llevan el prefijo `SHEILY-`; INICIO, GLOBUS, TIDEX, PROJECT-AUDITOR y NEURAL-PROMPT-ENGINE conservan su nombre propio.
 
 ## Sistemas independientes
 

@@ -33,12 +33,8 @@ El valor origin/main es solo la referencia remota almacenada localmente; no conf
 ### Workflows versionados
 
 - `.github/workflows/auto-add-project.yml`
-- `.github/workflows/check-sheily-live-gateway.yml`
 - `.github/workflows/ci.yml`
 - `.github/workflows/linked-artifact-storage.yml`
-- `.github/workflows/test-pages-live-transport.yml`
-- `.github/workflows/test-status-diagnostics.yml`
-- `.github/workflows/verify-sheily-public-gateway.yml`
 
 ## Límite de verificación
 
