@@ -7,7 +7,7 @@
 
 **Una inteligencia artificial personal que vive en tu propio ordenador.**
 
-[Aplicaciones](#dos-aplicaciones-una-sola-sheily) · [Cómo funciona](#cómo-encajan-las-piezas) · [Memoria](#qué-recuerda) · [Capacidades](#qué-sabe-hacer) · [Permisos](#qué-puede-hacer-y-qué-no) · [Componentes](#los-componentes-por-dentro) · [Repositorios](#repositorios) · [Estado](#qué-falta)
+[Interfaz web](#una-interfaz-web-una-sola-sheily) · [Cómo funciona](#cómo-encajan-las-piezas) · [Memoria](#qué-recuerda) · [Capacidades](#qué-sabe-hacer) · [Permisos](#qué-puede-hacer-y-qué-no) · [Componentes](#los-componentes-por-dentro) · [Repositorios](#repositorios) · [Estado](#qué-falta)
 
 </div>
 
@@ -15,13 +15,13 @@ SHEILY conversa, recuerda y consulta fuentes. Antes de actuar comprueba qué tie
 
 El modelo de lenguaje es una pieza que se puede cambiar. Lo que hace que SHEILY sea SHEILY está alrededor: su memoria, sus permisos, sus capacidades y su forma de comprobar lo que dice.
 
-Es un proyecto en desarrollo. No tiene página web ni versión para descargar.
+Es un proyecto en desarrollo. No hay una versión pública disponible para descargar.
 
 ## El proyecto en cifras
 
 | Dato | Valor |
 | --- | --- |
-| Repositorios | 19 |
+| Repositorios activos en la organización objetivo | 16 (15 de SHEILY y 1 proyecto 3D independiente) |
 | Capacidades en el catálogo de SHEILY | 295 |
 | Tipos de memoria | 11 |
 | Módulos en Rust del núcleo | 42 |
@@ -30,29 +30,11 @@ Es un proyecto en desarrollo. No tiene página web ni versión para descargar.
 
 _Recuento hecho sobre el código el 26 de diciembre de 2026. Que una prueba esté escrita no significa que la última versión las pase todas._
 
-## Dos aplicaciones, una sola SHEILY
+## Una interfaz web, una sola SHEILY
 
-### Sheily Chat, para los usuarios
+SHEILY está convergiendo en una única interfaz web para la conversación y la administración, con permisos diferenciados según el usuario. Cognitiva sigue siendo el núcleo que entiende, decide y recuerda.
 
-Una aplicación de escritorio para Linux donde se habla con SHEILY.
-
-- Cada persona tiene su perfil con contraseña, y el historial guardado en el equipo va cifrado.
-- La sesión se bloquea sola tras 10 minutos sin actividad.
-- Se puede elegir el estilo de respuesta: automática, breve, equilibrada o detallada.
-- Admite adjuntar archivos de texto y código, buscar conversaciones, fijarlas y exportarlas.
-- Muestra los pasos que SHEILY ha dado de verdad para responder, con sus tiempos.
-
-### Sheily Studio, para el administrador
-
-El escritorio desde el que se cuida y se desarrolla SHEILY.
-
-- Conversación con SHEILY a través de la consola, con dictado por voz.
-- Seguimiento de cada fase de la respuesta: permisos, memoria, búsqueda, plan y entrega.
-- Elección del modelo que ocupa cada función.
-- Diagnóstico de Colmena y encargos a sus especialistas.
-- Editor, terminal y asistentes de programación, heredados de OpenCode.
-
-Las dos hablan con el mismo núcleo, **Cognitiva**, que es donde SHEILY entiende, decide y recuerda.
+La interfaz web se está completando y verificando. Esta arquitectura objetivo no implica que todas sus funciones o la integración con los demás sistemas hayan sido certificadas.
 
 ## Cómo encajan las piezas
 
@@ -60,12 +42,12 @@ Las dos hablan con el mismo núcleo, **Cognitiva**, que es donde SHEILY entiende
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/Sheily-AI/.github/main/profile/assets/arquitectura-dark.svg">
-  <img alt="Los usuarios entran por Sheily Chat y el administrador por Sheily Studio. Ambas aplicaciones hablan con SHEILY Cognitiva, que trabaja con GLOBUS, INICIO, TIDEX, Lifelong Memory y Avatar. La conexión con Colmena está en revisión." src="https://raw.githubusercontent.com/Sheily-AI/.github/main/profile/assets/arquitectura-light.svg" width="480">
+  <img alt="Arquitectura objetivo: usuarios y administradores utilizan la misma interfaz web de SHEILY con permisos distintos. Cognitiva trabaja con GLOBUS, INICIO, TIDEX y Lifelong Memory. La conexión con Colmena está en revisión." src="https://raw.githubusercontent.com/Sheily-AI/.github/main/profile/assets/arquitectura-light.svg" width="480">
 </picture>
 
 </div>
 
-Cada componente es un proyecto separado y no todos intervienen en cada conversación.
+Cada componente es un proyecto separado y no todos intervienen en cada conversación. Avatar se conserva como proyecto 3D independiente, fuera del flujo de funcionamiento y despliegue del núcleo.
 
 ### Qué pasa cuando le hablas
 
@@ -184,21 +166,6 @@ Conserva una copia de las conversaciones confirmadas y permite consultarlas como
 </details>
 
 <details>
-<summary><b>Avatar</b> · cuerpo y voz</summary>
-<br>
-
-Una androide de cerámica blanca y metal que vive en el escritorio.
-
-- Doce emociones: alegría, tristeza, enfado, miedo, sorpresa, asco, interés, aburrimiento, vergüenza, orgullo, cansancio y neutra.
-- Doce gestos y una biblioteca de 36 movimientos.
-- Escucha, habla y mueve los labios al ritmo de la voz.
-- Una pizarra holográfica muestra los pasos reales de la tarea en curso.
-
-Funciona en Linux con tarjeta gráfica NVIDIA.
-
-</details>
-
-<details>
 <summary><b>Colmena</b> · especialistas locales</summary>
 <br>
 
@@ -211,14 +178,6 @@ Un grupo de modelos locales, cada uno con un papel:
 - **Sistemas** (Qwen2.5 Coder 14B y Qwen3 8B): revisión de código y arquitectura.
 
 Los especialistas proponen; no ejecutan los cambios. El objetivo es que el usuario le pida algo a SHEILY y sea ella quien los dirija. Esa conexión está en revisión y todavía no forma parte de la versión instalada.
-
-</details>
-
-<details>
-<summary><b>Android</b> · cliente móvil</summary>
-<br>
-
-Una aplicación en Kotlin para Android 10 o posterior. Guarda cifrados los mensajes pendientes de enviar, ofrece voz y comprueba la firma de cada actualización antes de instalarla. Necesita conectarse a un servidor propio de SHEILY.
 
 </details>
 
@@ -240,6 +199,23 @@ Una red pequeña, de unos 52.000 parámetros, que aprende a redactar instruccion
 
 </details>
 
+## Proyecto 3D independiente
+
+<details>
+<summary><b>Avatar</b> · proyecto 3D independiente</summary>
+<br>
+
+Proyecto de androide 3D de cerámica blanca y metal. Se mantiene separado de la arquitectura operativa de SHEILY y no es una dependencia necesaria de su núcleo.
+
+- Doce emociones: alegría, tristeza, enfado, miedo, sorpresa, asco, interés, aburrimiento, vergüenza, orgullo, cansancio y neutra.
+- Doce gestos y una biblioteca de 36 movimientos.
+- Escucha, habla y mueve los labios al ritmo de la voz.
+- Una pizarra holográfica muestra los pasos reales de la tarea en curso.
+
+Funciona en Linux con tarjeta gráfica NVIDIA.
+
+</details>
+
 ## Repositorios
 
 El código es privado, así que aquí se describe cada repositorio sin enlazarlo. Los dos públicos sí llevan enlace.
@@ -249,14 +225,10 @@ El código es privado, así que aquí se describe cada repositorio sin enlazarlo
 - **SHEILY-COGNITIVA** · _en uso, en desarrollo activo_<br>
   El cerebro de SHEILY, escrito sobre todo en Rust: conversación, memoria, permisos y registro de cada acción.
 
-### Las aplicaciones
+### Proyecto 3D independiente
 
-- **SHEILY-STUDIO** · _en uso, en desarrollo activo_<br>
-  El escritorio del administrador. Se basa en el proyecto libre OpenCode.
-- **SHEILY-AVATAR** · _en desarrollo activo_<br>
-  El cuerpo 3D de SHEILY: voz, gestos, emociones y movimiento. Se basa en el proyecto libre Hermes Avatar.
-- **SHEILY-ANDROID** · _en desarrollo_<br>
-  La aplicación para el móvil.
+- **SHEILY-AVATAR** · _proyecto independiente_<br>
+  Proyecto 3D separado: voz, gestos, emociones y movimiento; fuera del despliegue del núcleo. Se basa en el proyecto libre Hermes Avatar.
 
 ### Conocimiento y aprendizaje
 
@@ -275,8 +247,6 @@ El código es privado, así que aquí se describe cada repositorio sin enlazarlo
 
 - **SHEILY-COLMENA** · _en desarrollo; su conexión con SHEILY, en revisión_<br>
   Modelos locales que proponen planes y revisiones de modelos 3D y de código.
-- **SHEILY-COLMENA-CHAT** · _se va a retirar_<br>
-  Un acceso directo a Colmena desde Studio. Dejará de hacer falta cuando se le pida todo a SHEILY.
 
 ### Calidad y despliegue
 
@@ -304,13 +274,13 @@ El código es privado, así que aquí se describe cada repositorio sin enlazarlo
 
 ## Qué falta
 
-- Que SHEILY dirija Colmena desde el chat. Está hecho en una versión de prueba y en revisión.
-- Retirar Colmena Chat y dejar una sola forma de pedir las cosas: hablar con SHEILY.
+- Completar y verificar la interfaz web única, sin depender de aplicaciones de escritorio separadas.
+- Verificar de extremo a extremo que SHEILY dirija Colmena desde esa interfaz; la integración sigue en revisión.
 - Una versión pública para descargar. No hay fecha.
 
 ## Proyectos libres en los que se apoya
 
-[OpenCode](https://github.com/anomalyco/opencode) para Sheily Studio, [Hermes Avatar](https://github.com/Nurulaev/hermes-avatar) para el avatar, [llama.cpp](https://github.com/ggml-org/llama.cpp) y [Ollama](https://github.com/ollama/ollama) para ejecutar los modelos, y [PostgreSQL](https://www.postgresql.org/) para la memoria.
+[Hermes Avatar](https://github.com/Nurulaev/hermes-avatar) para el avatar, [llama.cpp](https://github.com/ggml-org/llama.cpp) y [Ollama](https://github.com/ollama/ollama) para ejecutar los modelos, y [PostgreSQL](https://www.postgresql.org/) para la memoria.
 
 ## Seguridad
 
