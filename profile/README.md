@@ -21,7 +21,7 @@ Es un proyecto en desarrollo. No hay una versión pública disponible para desca
 
 | Dato | Valor |
 | --- | --- |
-| Repositorios activos de SHEILY en GitHub | 15 |
+| Repositorios activos de SHEILY en GitHub | 14 |
 | Capacidades en el catálogo de SHEILY | 295 |
 | Tipos de memoria | 11 |
 | Módulos en Rust del núcleo | 42 |
@@ -182,11 +182,11 @@ Los especialistas proponen; no ejecutan los cambios. El objetivo es que el usuar
 </details>
 
 <details>
-<summary><b>Auditoría y despliegue</b> · Project Auditor, Deployment Orchestrator y Architect</summary>
+<summary><b>Auditoría y despliegue</b> · Project Auditor, SHEILY Operations y Architect</summary>
 <br>
 
 - **Project Auditor** revisa repositorios, funcionamiento, dependencias, documentación y permisos de la organización.
-- **Deployment Orchestrator** comprueba de dónde sale cada versión y si es compatible, y reúne los resultados de los auditores. Su visto bueno no basta para desplegar.
+- **SHEILY Operations** organiza la configuración, los contratos, el inventario, las pruebas en laboratorio y las versiones de SHEILY. Comprueba el origen y la compatibilidad de cada versión, reúne las evidencias de los auditores y exige autorización antes de desplegar.
 - **Architect** lee un proyecto sin ejecutarlo, dibuja sus conexiones y ayuda a investigar las dudosas. Es un prototipo.
 
 </details>
@@ -230,8 +230,8 @@ El código es privado, así que aquí se describe cada repositorio sin enlazarlo
 
 - **PROJECT-AUDITOR** · _en desarrollo, con versión instalable_<br>
   Revisa el código, el funcionamiento y la documentación de los demás proyectos.
-- **SHEILY-DEPLOYMENT-ORCHESTRATOR** · _en desarrollo_<br>
-  Comprueba el origen y la compatibilidad de cada versión antes de instalarla.
+- **SHEILY-OPERATIONS** · _en desarrollo_<br>
+  Configuración compartida, inventario, operación del laboratorio, control de versiones y despliegues autorizados.
 - **SHEILY-ARCHITECT** · _prototipo_<br>
   Dibuja el mapa de un proyecto de software y ayuda a investigar sus conexiones.
 
@@ -239,14 +239,12 @@ El código es privado, así que aquí se describe cada repositorio sin enlazarlo
 
 - **NEURAL-PROMPT-ENGINE** · _experimento_<br>
   Un motor en Rust que aprende a redactar instrucciones para modelos de lenguaje y mide el resultado.
-- **SHEILY** · _en uso_<br>
-  La configuración compartida y el inventario de todo el proyecto.
 - **[llama.cpp](https://github.com/Sheily-AI/llama.cpp)** · _copia pública_<br>
   Copia del proyecto libre [ggml-org/llama.cpp](https://github.com/ggml-org/llama.cpp), que permite ejecutar modelos de lenguaje en el propio equipo.
 - **[.github](https://github.com/Sheily-AI/.github)** · _público_<br>
   La portada pública.
 - **.github-private** · _privado_<br>
-  La portada para miembros y las herramientas internas de la organización.
+  La portada privada para los miembros de la organización.
 
 **Qué significa cada estado.** _En uso_: está instalado y se trabaja con ello. _Con versión instalable_: hay una versión preparada, aunque el proyecto sigue cambiando. _En desarrollo_: el código existe, pero no se presenta como terminado. _Prototipo_ y _experimento_: sirven para probar una idea.
 
