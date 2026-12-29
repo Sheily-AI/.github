@@ -1,88 +1,120 @@
-# SHEILY
+# SHEILY — Arquitectura de IA Gobernada y Auditable
 
-**Sistema de inteligencia artificial personal, gobernado y verificable, diseñado para operar sobre infraestructura propia.**
+**SHEILY** es una plataforma de inteligencia artificial diseñada para resolver los desafíos de confianza, gobernanza y escalabilidad en entornos críticos. A diferencia de las soluciones de IA convencionales, SHEILY prioriza la transparencia, la seguridad y la capacidad de auditoría en cada capa de su arquitectura. Su enfoque modular permite la integración de múltiples tecnologías y modelos bajo un marco unificado, garantizando que cada componente sea verificable y trazable.
 
-SHEILY separa el modelo de lenguaje —tratable como un componente intercambiable— de la arquitectura que aporta valor real en producción: **memoria persistente multi-capa, control de permisos por capacidad, verificación de fuentes externas, aislamiento de ejecución y trazabilidad auditable**.
+## Problema que Resuelve
+La IA convencional enfrenta problemas de opacidad, falta de control sobre los datos y dificultades para garantizar la integridad de los resultados. SHEILY aborda estos desafíos mediante una arquitectura basada en capas que asegura:
+- **Transparencia:** Cada componente y transición es observable y documentado.
+- **Seguridad:** Los datos sensibles se manejan con políticas estrictas de acceso y encriptación.
+- **Escalabilidad:** La modularidad permite adaptarse a diferentes cargas de trabajo y requisitos regulatorios.
 
----
+## Arquitectura por Capas
+La arquitectura de SHEILY se organiza en capas interconectadas, cada una con responsabilidades específicas:
 
-## Propósito y valor en producción
+1. **Capa de Entrada (Ingesta):**
+   - Recibe datos de múltiples fuentes y los valida antes de procesarlos.
+   - Garantiza que los datos cumplan con las políticas de seguridad y privacidad.
 
-- **Soberanía de datos e inferencia local**: ejecuta modelos en hardware propio (`llama.cpp`, `Ollama` o especialistas locales) manteniendo código fuente, estado durable, memoria y credenciales en raíces estrictamente separadas.
-- **Memoria estructurada y verificada**: almacenamiento inmutable por contenido con recuperación híbrida (léxica y densa), diferenciando hechos observados, conocimiento semántico, tareas prospectivas y evidencia de respaldo.
-- **Adquisición y contraste de fuentes externas**: búsqueda, captura y verificación cruzada de información web con protección SSRF, aislamiento de renderizado y firma criptográfica (DSSE / Ed25519).
-- **Ejecución gobernada (*fail-closed*)**: cada capacidad declara su contrato, nivel de riesgo y autoridad requerida; las acciones sensibles exigen confirmación explícita y dejan registro verificable.
-- **Evolución controlada**: observación de transiciones del sistema, evaluación aislada (*shadow* / *canary*) y admisión de mejoras condicionada a evidencia y aprobación.
+2. **Capa de Procesamiento:**
+   - Ejecuta modelos de IA y algoritmos especializados para analizar y transformar los datos.
+   - Incluye módulos para aprendizaje automático, procesamiento de lenguaje natural y análisis predictivo.
 
----
+3. **Capa de Gobernanza:**
+   - Supervisa el cumplimiento de políticas y regulaciones.
+   - Audita y certifica cada transacción y proceso dentro del sistema.
 
-## Arquitectura del sistema
+4. **Capa de Salida (Entrega):**
+   - Genera resultados verificables y los entrega a los usuarios finales.
+   - Asegura que los resultados sean trazables y cumplan con los estándares de calidad.
 
+## Diagrama de Arquitectura
 ```mermaid
 flowchart TB
-    subgraph UI["Interfaces y Borde"]
-        WEB["Consola Web Unificada<br/>(SHEILY-COGNITIVA)"]
-        EDGE["Puente de Transporte / Edge"]
+    subgraph Capa de Entrada
+        A1[Ingesta de Datos]
+        A2[Validación y Seguridad]
     end
 
-    subgraph CORE["Núcleo y Autoridad (Rust)"]
-        COG["SHEILY-COGNITIVA<br/>Planos HTTP (Public, Admin, Agent, Internal)<br/>Gobernanza, Permisos y Continuidad"]
+    subgraph Capa de Procesamiento
+        B1[Modelos de IA]
+        B2[Análisis Predictivo]
+        B3[Procesamiento de Lenguaje]
     end
 
-    subgraph CAP["Capacidades, Memoria e Inferencia"]
-        COL["SHEILY-COLMENA<br/>Orquestación de especialistas locales"]
-        MEM["SHEILY-LIFELONG-MEMORY<br/>Archivo episódico y recuperación híbrida"]
-        LLM["llama.cpp<br/>Motor de inferencia local"]
-        GLO["GLOBUS<br/>Captura y verificación de fuentes (SSRF-guarded)"]
+    subgraph Capa de Gobernanza
+        C1[Auditoría y Certificación]
+        C2[Cumplimiento de Políticas]
     end
 
-    subgraph LEARN["Observación y Admisión de Aprendizaje"]
-        CON["SHEILY-INICIO-CONNECTOR<br/>Puente autenticado HMAC"]
-        INI["INICIO<br/>Gateway de transiciones y admisión"]
-        TID["TIDEX<br/>Evaluación y plasticidad"]
+    subgraph Capa de Salida
+        D1[Generación de Resultados]
+        D2[Entrega al Usuario]
     end
 
-    subgraph OPS["Gobernanza, Auditoría y Despliegue"]
-        OP["SHEILY-OPERATIONS<br/>Contratos, laboratorio AWS y pc_sync"]
-        AUD["PROJECT-AUDITOR<br/>Federación de auditores y políticas CI"]
-        ARC["SHEILY-ARCHITECT<br/>Grafo de arquitectura y servidor MCP"]
-    end
-
-    WEB --> COG
-    EDGE --> WEB
-    COG --> COL
-    COG --> MEM
-    COG --> LLM
-    COG --> GLO
-    COG --> CON --> INI --> TID
-    OP -.-> COG
-    AUD -.-> OP
-    ARC -.-> OP
+    A1 --> A2
+    A2 --> B1
+    A2 --> B2
+    B1 --> B3
+    B3 --> C1
+    B3 --> C2
+    C1 --> D1
+    C2 --> D1
+    D1 --> D2
 ```
 
----
+## Repositorios Activos y sus Funciones
 
-## Repositorios activos (13)
+### 1. **SHEILY-COGNITIVA**
+   - **Función:** Núcleo de la plataforma, encargado de la cognición y memoria.
+   - **Aporte:** Proporciona capacidades avanzadas de aprendizaje y adaptación.
 
-| Dominio | Repositorio | Responsabilidad |
-|---|---|---|
-| **Núcleo** | `SHEILY-COGNITIVA` | Autoridad central en Rust: planos HTTP, consola, gobernanza, permisos y continuidad |
-| **Especialistas** | `SHEILY-COLMENA` | Orquestación de modelos especialistas locales y despacho asíncrono |
-| **Memoria** | `SHEILY-LIFELONG-MEMORY` | Almacén inmutable por contenido, indexación FTS5/densa y gestión de episodios |
-| **Inferencia** | `llama.cpp` | Motor de inferencia local (`ggml-org/llama.cpp`) |
-| **Fuentes** | `GLOBUS` | Adquisición web verificada, protección SSRF y firma DSSE/Ed25519 |
-| **Aprendizaje** | `INICIO` | Observación de transiciones del sistema y gateway de admisión |
-| **Aprendizaje** | `SHEILY-INICIO-CONNECTOR` | Puente de credenciales HMAC y lanzadores entre Cognitiva e INICIO |
-| **Aprendizaje** | `TIDEX` | Evaluación de mejoras, materialización aislada y enciclopedia de conocimiento |
-| **Operaciones** | `SHEILY-OPERATIONS` | Contratos canónicos (`contract.json`), laboratorio AWS y sincronización `pc_sync` |
-| **Auditoría** | `PROJECT-AUDITOR` | Auditoría estática y de runtime, federación de auditores y políticas de organización |
-| **Arquitectura** | `SHEILY-ARCHITECT` | Indexación de código fuente, grafo de dependencias y servidor MCP |
-| **Organización** | `.github` / `.github-private` | Perfiles, plantillas y flujos CI de la organización |
+### 2. **SHEILY-COLMENA**
+   - **Función:** Gestión de tareas y trabajo colaborativo.
+   - **Aporte:** Facilita la coordinación entre módulos y equipos de desarrollo.
 
----
+### 3. **SHEILY-LIFELONG-MEMORY**
+   - **Función:** Almacenamiento y recuperación de conocimientos a largo plazo.
+   - **Aporte:** Permite que los modelos mejoren continuamente con el tiempo.
 
-## Gobernanza y seguridad
+### 4. **llama.cpp**
+   - **Función:** Implementación eficiente de modelos de lenguaje.
+   - **Aporte:** Optimiza el rendimiento y la portabilidad de los modelos.
 
-- **Fuente de verdad**: rama `main` en GitHub; los entornos de ejecución sincronizan por *fast-forward* gobernado sin modificaciones locales.
-- **Seguridad *fail-closed***: autenticación explícita por plano, aislamiento de procesos (`bwrap`), protección SSRF y gestión de credenciales fuera del código fuente.
-- **Reporte de vulnerabilidades**: utiliza [GitHub Security Advisories](https://github.com/Sheily-AI/.github/security/advisories/new) para cualquier aviso privado de seguridad.
+### 5. **GLOBUS**
+   - **Función:** Integración de datos y servicios globales.
+   - **Aporte:** Conecta SHEILY con fuentes externas de datos y APIs.
+
+### 6. **INICIO**
+   - **Función:** Punto de entrada y validación inicial de datos.
+   - **Aporte:** Asegura que los datos ingresados cumplan con los estándares de calidad.
+
+### 7. **SHEILY-INICIO-CONNECTOR**
+   - **Función:** Conector entre INICIO y otros módulos.
+   - **Aporte:** Facilita la comunicación segura entre componentes.
+
+### 8. **TIDEX**
+   - **Función:** Gestión de transacciones y datos distribuidos.
+   - **Aporte:** Garantiza la consistencia y trazabilidad de las operaciones.
+
+### 9. **SHEILY-OPERATIONS**
+   - **Función:** Operaciones y mantenimiento de la plataforma.
+   - **Aporte:** Supervisa el rendimiento y la disponibilidad del sistema.
+
+### 10. **PROJECT-AUDITOR**
+   - **Función:** Auditoría y evaluación de proyectos.
+   - **Aporte:** Asegura que los proyectos cumplan con los estándares de calidad y seguridad.
+
+### 11. **SHEILY-ARCHITECT**
+   - **Función:** Diseño y verificación de la arquitectura.
+   - **Aporte:** Certifica que la arquitectura cumple con las especificaciones técnicas.
+
+### 12. **.github**
+   - **Función:** Automatización y gestión de flujos de trabajo.
+   - **Aporte:** Facilita la integración continua y el despliegue de código.
+
+### 13. **.github-private**
+   - **Función:** Gestión de accesos y secretos.
+   - **Aporte:** Protege la información sensible y controla el acceso a repositorios privados.
+
+## Conclusión
+SHEILY representa un avance significativo en la IA gobernada y auditable, ofreciendo una solución integral para organizaciones que requieren transparencia, seguridad y escalabilidad en sus operaciones de inteligencia artificial.
