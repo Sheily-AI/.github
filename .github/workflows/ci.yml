@@ -14,8 +14,9 @@ jobs:
     # from public repositories by default; standard hosted runners are free
     # for public repositories and isolate untrusted pull-request code.
     runs-on: ubuntu-24.04
+    timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
       - name: Parse workflow files
         run: |
           python3 -m pip install --quiet pyyaml
@@ -32,7 +33,8 @@ jobs:
           PY
   profile-generator:
     runs-on: ubuntu-24.04
+    timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
       - name: Test profile generator
         run: python3 -m unittest discover -s tests -v
