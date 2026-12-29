@@ -1,25 +1,18 @@
 {
-  "organization": "Sheily-AI",
-  "repositories": [
-    {
-      "name": "SHEILY-COGNITIVA",
-      "label": "SHEILY-COGNITIVA"
-    },
-    {
-      "name": "KV-SHEI",
-      "label": "KV-SHEI / M-SLIM"
-    },
-    {
-      "name": "INICIO",
-      "label": "INICIO"
-    },
-    {
-      "name": "KV-SHEI-tch-rs",
-      "label": "KV-SHEI-tch-rs"
-    },
-    {
-      "name": "KV-SHEI-tokenizador-rust",
-      "label": "KV-SHEI-tokenizador-rust"
-    }
+  "schema": "sheily.org.catalog/v2",
+  "active_repositories": [
+    "Sheily-AI/SHEILY-OPERATIONS",
+    "Sheily-AI/.github",
+    "Sheily-AI/.github-private",
+    "Sheily-AI/SHEILY-ARCHITECT",
+    "Sheily-AI/SHEILY-COGNITIVA",
+    "Sheily-AI/SHEILY-COLMENA",
+    "Sheily-AI/GLOBUS",
+    "Sheily-AI/INICIO",
+    "Sheily-AI/SHEILY-INICIO-CONNECTOR",
+    "Sheily-AI/SHEILY-LIFELONG-MEMORY",
+    "Sheily-AI/llama.cpp",
+    "Sheily-AI/PROJECT-AUDITOR",
+    "Sheily-AI/TIDEX"
   ]
 }
